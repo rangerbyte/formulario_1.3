@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de Medios · Salida a Incendio</title>
+<!-- icono para el acceso directo en Android / iOS (se genera al vuelo, no hace falta ningún archivo) -->
+<meta name="theme-color" content="#ff7a18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medios Incendio">
+<meta name="application-name" content="Medios Incendio">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a18'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<style>
+/* ---------- TEMA OSCURO (por defecto) ---------- */
+:root{
+  --bg:#0f1418; --panel:#171f26; --panel2:#1e2831; --line:#2b3843;
+  --txt:#e8eef3; --txt2:#9fb0be; --acc:#ff7a18; --acc2:#ffa451;
+  --verde:#27a35a; --verdeClaro:#63c98a; --amar:#e8c020; --rojo:#d64040; --gris:#4a5a68;
+  --hueco:#0e151a;        /* fondos hundidos (chips de conteo, botón ⏱) */
+  --cab1:#131a20; --cab2:#131a20f2;  /* cabecera */
+  --sobreAcc:#1a1005;     /* texto sobre el color de acento */
+  --tenue:#7d8f9c;        /* iconos secundarios */
+  --velo:#000a;           /* cortina de los diálogos */
+  --radio:10px;
+  color-scheme:dark;      /* controles nativos (hora, fecha) en oscuro */
+}
+/* ---------- TEMA CLARO ---------- */
+html[data-tema="claro"]{
+  --bg:#eef1f4; --panel:#ffffff; --panel2:#f5f7f9; --line:#ccd6de;
+  --txt:#16212b; --txt2:#5d6f7c; --acc:#e2620a; --acc2:#b34d00;
+  --verde:#2e9e5b; --verdeClaro:#7ac795; --amar:#e0b400; --rojo:#cf3b3b; --gris:#b6c2cb;
+  --hueco:#e8ecf0;
+  --cab1:#ffffff; --cab2:#ffffffee;
+  --sobreAcc:#ffffff;
+  --tenue:#7d8f9c;
+  --velo:#28353fbb;
+  color-scheme:light;
+}
+html[data-tema="claro"] .fila{box-shadow:0 1px 2px #16212b0d}
+html[data-tema="claro"] .card{box-shadow:0 1px 3px #16212b0f}
+html[data-tema="claro"] .btn.dan{color:#b12b2b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:80px;
+}
+h1,h2,h3{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{
+  background:var(--panel2); border:1px solid var(--line); border-radius:8px;
+  padding:7px 8px; width:100%; outline:none;
+}
+input:focus,select,textarea:focus{border-color:var(--acc)}
+select{ -webkit-appearance:none; appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--txt2) 50%),linear-gradient(135deg,var(--txt2) 50%,transparent 50%); background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:26px}
+.btn{
+  background:var(--panel2); border:1px solid var(--line); border-radius:8px;
+  padding:8px 12px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;
+}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc); border-color:var(--acc); color:var(--sobreAcc); font-weight:700}
+.btn.gh{background:transparent}
+.btn.sm{padding:5px 9px; font-size:13px}
+.btn.dan{color:#ff9a9a}
+
+/* ---------- CABECERA ---------- */
+header{
+  position:sticky; top:0; z-index:30; background:linear-gradient(180deg,var(--cab1),var(--cab2));
+  border-bottom:1px solid var(--line); padding:10px 14px; backdrop-filter:blur(8px);
+}
+.hrow{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.logo{font-weight:800; letter-spacing:.5px; font-size:17px; display:flex; align-items:center; gap:8px}
+.logo span.f{color:var(--acc)}
+.reloj{font-variant-numeric:tabular-nums; font-weight:700; font-size:19px; color:var(--acc2)}
+.sp{flex:1}
+.acts{display:flex; gap:6px; flex-wrap:wrap}
+
+/* ---------- LAYOUT ---------- */
+main{max-width:1400px; margin:0 auto; padding:14px}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radio); margin-bottom:14px; overflow:hidden}
+.card>.head{
+  display:flex; align-items:center; gap:10px; padding:10px 12px;
+  background:var(--panel2); border-bottom:1px solid var(--line); cursor:pointer;
+}
+.card>.head h2{font-size:15px; text-transform:uppercase; letter-spacing:.6px}
+.card>.head .cnt{font-size:12px; color:var(--txt2); background:var(--hueco); border:1px solid var(--line); padding:2px 8px; border-radius:20px}
+.card>.body{padding:12px}
+.card.col>.body{display:none}
+.chev{transition:transform .15s; color:var(--txt2)}
+.card.col .chev{transform:rotate(-90deg)}
+
+/* ---------- DATOS INCENDIO ---------- */
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px}
+label.f{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2); margin-bottom:4px}
+.f2{grid-column:span 2}
+
+/* ---------- TABLA MEDIOS ---------- */
+.thead,.fila{
+  display:grid; align-items:center; gap:6px;
+  grid-template-columns: var(--cols);
+}
+.thead{
+  font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2);
+  padding:0 6px 6px; border-bottom:1px solid var(--line); margin-bottom:6px;
+}
+.thead .h{text-align:center}
+.thead .h.l{text-align:left}
+.hA,.hS,.hLL{background:var(--verde); color:#04150a}
+.hR{background:var(--amar); color:#241f00}
+.hB{background:var(--rojo); color:#fff}
+.thead .h span{display:block; border-radius:5px; padding:3px 0; font-weight:700}
+.fila{
+  background:var(--panel2); border:1px solid var(--line); border-left:5px solid var(--gris);
+  border-radius:8px; padding:6px; margin-bottom:6px;
+}
+.fila.est-A{border-left-color:#7d8f5a}
+.fila.est-S{border-left-color:var(--verdeClaro)}
+.fila.est-LL{border-left-color:var(--verde)}
+.fila.est-R{border-left-color:var(--amar)}
+.fila.est-B{border-left-color:var(--rojo); opacity:.62}
+.fila.dup{outline:1px solid var(--rojo)}
+.avdup{color:var(--rojo)}
+.ind{font-weight:700; letter-spacing:.3px}
+.ind input{font-weight:700; border-color:transparent; background:transparent; padding:5px 6px}
+.ind input:focus{background:var(--panel); border-color:var(--acc)}
+/* agentes: el EAM manda y debajo van el indicativo y la provincia */
+.ind.eamG input{font-weight:800; letter-spacing:.3px}
+.bajoEam{display:flex; gap:5px; align-items:center; padding:0 3px}
+.bajoEam .indPeq{font-weight:700; padding:5px 6px; background:transparent; border-color:transparent}
+.bajoEam .indPeq:focus{background:var(--panel); border-color:var(--acc)}
+.bajoEam select.prov{flex:0 0 68px; font-size:13px}
+.sub{font-size:11px; color:var(--txt2); padding:0 7px; min-height:13px}
+select.prov{text-align:center; padding:6px 4px; font-weight:700; background-position:calc(100% - 9px) 50%,calc(100% - 5px) 50%; padding-right:18px}
+.pax{text-align:center; padding:6px 2px; font-weight:700; -moz-appearance:textfield}
+.pax::-webkit-inner-spin-button,.pax::-webkit-outer-spin-button{-webkit-appearance:none; margin:0}
+.hcell{position:relative; display:flex; gap:3px}
+.hcell input{text-align:center; padding:6px 2px; font-variant-numeric:tabular-nums; min-width:0}
+.hcell input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.hcell input.calc{color:var(--acc); border-style:dashed}   /* hora de regreso calculada */
+.hcell .now{
+  border:1px solid var(--line); background:var(--hueco); border-radius:6px; width:26px;
+  cursor:pointer; font-size:12px; flex:0 0 26px; padding:0;
+}
+.hcell .now:hover{border-color:var(--acc); color:var(--acc)}
+/* celda de teléfono con botón de llamada */
+.telcell{display:flex; gap:3px}
+.telcell input{min-width:0; font-variant-numeric:tabular-nums}
+.telcell .now{
+  border:1px solid var(--line); background:var(--hueco); border-radius:6px; width:30px;
+  cursor:pointer; font-size:13px; flex:0 0 30px; padding:0;
+}
+.telcell .now:hover{border-color:var(--verde); background:var(--verde); color:#fff}
+.fila .del,.fila .ed{background:transparent;border:none;color:var(--tenue);cursor:pointer;font-size:17px;padding:4px 5px}
+.fila .del:hover{color:var(--rojo)}
+.fila .ed:hover{color:var(--acc)}
+.cDel{display:flex; gap:2px; justify-content:flex-end}
+.mlab{display:none}
+.vacio{color:var(--txt2); font-size:13px; padding:10px 4px; text-align:center}
+.addrow{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+
+/* ---------- RESUMEN ---------- */
+.chips{display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:8px}
+.chip{
+  background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+  padding:7px 10px; font-size:11px; text-transform:uppercase; letter-spacing:.4px;
+  color:var(--txt2); display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+}
+.chip b{color:var(--acc2); font-size:19px; font-variant-numeric:tabular-nums; letter-spacing:0}
+.chip.gordo{border-color:var(--acc); background:var(--hueco)}
+.chip.gordo b{color:var(--acc)}
+
+/* ---------- CONTROL DE TIEMPOS: una barra por medio ---------- */
+.tl{overflow-x:auto; padding-bottom:4px}
+.tlin{min-width:480px}
+.tlEje,.tlFila{display:grid; grid-template-columns:104px 1fr 84px; gap:8px; align-items:center}
+.tlEje{margin-bottom:2px}
+.tlHoras{position:relative; height:15px}
+.tlHoras span{position:absolute; top:0; transform:translateX(-50%); font-size:10px; color:var(--txt2); font-variant-numeric:tabular-nums}
+.tlFila{padding:3px 0}
+.tlNom{overflow:hidden}
+.tlNom b{display:block; font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tlNom small{display:block; font-size:10px; color:var(--txt2); text-transform:uppercase; letter-spacing:.3px}
+.tlPista{position:relative; height:22px; background:var(--hueco); border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.tlG{position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.7}
+.tlB{position:absolute; top:3px; bottom:3px; border-radius:4px; min-width:2px}
+.tlB.cam{background:var(--acc)}
+.tlB.inc{background:var(--verde)}
+.tlB.vue{background:var(--gris)}
+.tlB.qda{background:repeating-linear-gradient(45deg,var(--gris) 0 4px,transparent 4px 8px); border:1px dashed var(--line)}
+.tlB.qda.avA{background:repeating-linear-gradient(45deg,var(--amar) 0 4px,transparent 4px 8px); border-color:var(--amar)}
+.tlB.qda.avR{background:repeating-linear-gradient(45deg,var(--rojo) 0 4px,transparent 4px 8px); border-color:var(--rojo)}
+.tlB.pas{background:var(--rojo)}
+.tlAhora{position:absolute; top:-1px; bottom:-1px; width:2px; background:var(--acc); box-shadow:0 0 5px var(--acc)}
+.tlQ{font-size:11px; text-align:right; font-variant-numeric:tabular-nums; color:var(--txt2)}
+.tlQ.avA{color:var(--amar); font-weight:700}
+.tlQ.avR{color:var(--rojo); font-weight:700}
+.tlQ.fin{color:var(--verdeClaro)}
+.tlLey{display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 2px; font-size:11px; color:var(--txt2); align-items:center}
+.tlLey i{display:inline-block; width:14px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px}
+.tlLey .cam{background:var(--acc)} .tlLey .inc{background:var(--verde)}
+.tlLey .vue{background:var(--gris)}
+.tlLey .qda{background:repeating-linear-gradient(45deg,var(--gris) 0 4px,transparent 4px 8px); border:1px dashed var(--line)}
+.tlLey .pas{background:var(--rojo)}
+.tlLey .ahora{width:2px; background:var(--acc); height:12px; border-radius:0}
+
+/* cronómetro de cada medio: tiempo transcurrido desde la salida (S) */
+.crono{
+  display:inline-flex; align-items:center; gap:4px; margin:3px 0 0 7px;
+  background:var(--hueco); border:1px solid var(--line); border-radius:20px;
+  padding:1px 9px; font-size:11.5px; font-weight:700; font-variant-numeric:tabular-nums;
+  color:var(--verdeClaro);
+}
+.crono.fin{color:var(--txt2)}
+.crono:empty{display:none}
+/* avisos de la cuenta atrás: amarillo lento (<2 h) y rojo rápido (<1 h) */
+@keyframes parpadeo{0%,100%{opacity:1} 50%{opacity:.2}}
+.crono.avA{
+  background:var(--amar); border-color:var(--amar); color:#241f00;
+  animation:parpadeo 1.8s ease-in-out infinite;
+}
+.crono.avR{
+  background:var(--rojo); border-color:var(--rojo); color:#fff;
+  animation:parpadeo .7s ease-in-out infinite;
+}
+
+/* tabla de desglose del resumen */
+table.tres{width:100%; border-collapse:collapse; margin-top:12px; font-size:13px}
+table.tres th,table.tres td{padding:6px 8px; border-bottom:1px solid var(--line); text-align:center}
+table.tres th:first-child,table.tres td:first-child{text-align:left}
+table.tres thead th{font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--txt2); font-weight:600}
+table.tres tbody td{font-variant-numeric:tabular-nums}
+table.tres tbody td:not(:first-child){font-weight:700}
+table.tres tfoot td{font-weight:800; border-top:2px solid var(--line); border-bottom:none; color:var(--acc2)}
+.plegable{margin-top:2px}
+.barraDesglose{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px}
+.plegable .flecha{color:inherit}
+.cuerpoDesglose{margin-top:2px}
+tr.fdesglose{cursor:pointer}
+tr.fdesglose:hover td{background:var(--hueco)}
+tr.fdesglose.abierta td{background:var(--hueco)}
+.flecha{color:var(--acc); font-size:11px; display:inline-block; width:12px}
+tr.detalle td{padding:0 8px 10px; border-bottom:1px solid var(--line)}
+.quienes{display:flex; flex-wrap:wrap; gap:6px}
+.quien{
+  display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  background:var(--panel2); border:1px solid var(--line); border-left:4px solid var(--gris);
+  border-radius:8px; padding:6px 10px; font-size:12.5px; text-align:left;
+}
+.quien{cursor:pointer}
+.quien:hover{border-color:var(--acc)}
+.quien b{font-size:13px; letter-spacing:.3px}
+.fila.destacado{outline:2px solid var(--acc); outline-offset:1px}
+.quien .est{font-size:11px; text-transform:uppercase; letter-spacing:.4px; font-weight:700}
+.quien .dat{color:var(--txt2); font-size:11.5px}
+.quien .tel{
+  color:var(--txt); text-decoration:none; font-size:11.5px; font-weight:700;
+  font-variant-numeric:tabular-nums; background:var(--hueco);
+  border:1px solid var(--line); border-radius:20px; padding:1px 8px;
+}
+.quien .tel:hover{border-color:var(--verde); color:var(--verde)}
+.quien.sA{border-left-color:#7d8f5a}      .quien.sA .est{color:#8fa06a}
+.quien.sS{border-left-color:var(--verdeClaro)} .quien.sS .est{color:var(--verdeClaro)}
+.quien.sLL{border-left-color:var(--verde)}     .quien.sLL .est{color:var(--verde)}
+.quien.sR{border-left-color:var(--amar)}       .quien.sR .est{color:var(--amar)}
+.quien.sB{border-left-color:var(--rojo)}       .quien.sB .est{color:var(--rojo)}
+.quien.s0 .est{color:var(--txt2)}
+
+/* ---------- MODAL ---------- */
+.ov{position:fixed; inset:0; background:var(--velo); z-index:100; display:none; align-items:center; justify-content:center; padding:14px}
+.ov.on{display:flex}
+.modal{background:var(--panel); border:1px solid var(--line); border-radius:14px; width:100%; max-width:560px; max-height:88vh; display:flex; flex-direction:column}
+.modal .mh{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line)}
+.modal .mh h3{font-size:15px; flex:1}
+.modal .mb{padding:12px 14px; overflow:auto}
+.modal .mf{padding:12px 14px; border-top:1px solid var(--line); display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap}
+.lista{display:flex; flex-direction:column; gap:5px; margin-top:10px}
+.item{display:flex; align-items:center; gap:10px; padding:9px 10px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; cursor:pointer}
+.item:hover{border-color:var(--acc)}
+.item.ya{opacity:.45}
+.item .i1{font-weight:700}
+.item .i2{font-size:12px; color:var(--txt2); flex:1}
+.item .x{color:var(--tenue); font-size:15px; padding:0 4px}
+.item .x:hover{color:var(--rojo)}
+.hint{font-size:12px; color:var(--txt2); margin-top:8px}
+.item .i3{font-size:11px; color:var(--tenue)}
+.item.par{align-items:stretch}
+.item.par .i1{display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.etq{font-size:10px; text-transform:uppercase; letter-spacing:.5px; font-weight:700;
+     color:var(--sobreAcc); background:var(--acc); border-radius:20px; padding:1px 7px}
+.npar{color:var(--acc2); font-weight:700}
+.item .tels{display:flex; gap:6px; flex-wrap:wrap}
+.item .tels a{color:var(--txt); text-decoration:none; font-variant-numeric:tabular-nums}
+.tabsel{display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0}
+.tabsel .btn{font-size:12px; padding:4px 9px}
+.tabsel .btn.vac{opacity:.45}
+
+/* ---------- TOAST ---------- */
+#toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(80px); background:var(--acc); color:var(--sobreAcc); font-weight:700; padding:10px 18px; border-radius:24px; z-index:200; transition:transform .25s; pointer-events:none; max-width:92vw; text-align:center}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--rojo); color:#fff}
+/* punto rojo de aviso */
+.pto{
+  display:inline-block; width:9px; height:9px; border-radius:50%;
+  background:#ff2d2d; box-shadow:0 0 0 2px #ffffff55; margin-right:7px; vertical-align:middle;
+}
+#toast.err .pto{background:#fff; box-shadow:none}
+
+/* ---------- MÓVIL ---------- */
+@media (max-width:820px){
+  .thead{display:none}
+  .fila{grid-template-columns:1fr 1fr !important; padding:9px}
+  .fila .cInd{grid-column:1/-1}
+  .fila .cSub{grid-column:1/-1}
+  .fila .cDel{position:absolute}
+  .filaWrap{position:relative}
+  .mlab{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2); margin-bottom:2px}
+  .hcell{flex-direction:row}
+  .f2{grid-column:span 1}
+  .cel{min-width:0}
+}
+@media (max-width:820px){
+  .fila .cDel{position:static; grid-column:1/-1; text-align:right}
+}
+
+/* ---------- CABECERA Y PIE DEL PDF (solo al imprimir) ---------- */
+.solopdf{display:none}
+
+/* ---------- IMPRESIÓN / PDF ---------- */
+@page{ margin:12mm 9mm 14mm; }
+@media print{
+  .cabpdf{display:block}
+  .cabpdf h1{font-size:14px; letter-spacing:.4px; border-bottom:2px solid #000; padding-bottom:4px}
+  .cabpdf .datos{font-size:10px; color:#333; margin:3px 0 9px}
+  /* pie repetido al final de cada página del PDF */
+  .piepdf{
+    display:block; position:fixed; bottom:0; left:0; right:0;
+    font-size:9px; color:#444; text-align:right;
+    border-top:.5px solid #bbb; padding-top:3px; background:#fff;
+  }
+  .piepdf .izq{float:left; text-align:left}
+  #cuerpo{padding-bottom:7mm}
+
+  /* el PDF usa siempre la maquetación de tabla, aunque se imprima desde el móvil */
+  .thead{display:grid !important; grid-template-columns:var(--cols) !important}
+  .fila{grid-template-columns:var(--cols) !important; padding:4px 6px !important}
+  .fila .cDel{display:none !important}
+  .mlab{display:none !important}
+  .chev{display:none !important}
+  .hcell{flex-direction:row !important}
+  /* se imprime siempre en claro, sea cual sea el tema en pantalla */
+  :root,html[data-tema="claro"],html[data-tema="oscuro"]{
+    --bg:#fff; --panel:#fff; --panel2:#fff; --line:#999;
+    --txt:#000; --txt2:#333; --acc:#000; --acc2:#000;
+    --hueco:#fff; --sobreAcc:#000; --tenue:#666; --gris:#999;
+    color-scheme:light;
+  }
+  body{background:#fff; color:#000; padding:0}
+  header,.acts,.noprint,.addrow,.fila .del,.hcell .now,.telcell .now{display:none !important}
+  main{max-width:none; padding:0}
+  .card{border:1px solid #999; break-inside:auto; margin-bottom:8px}
+  .card>.head{background:#eee; color:#000}
+  .card.col>.body{display:block !important}
+  .fila,.thead{background:#fff; border-color:#999; color:#000}
+  .fila{break-inside:avoid; border-left-width:4px}
+  .card>.head,.thead{break-after:avoid}   /* que no quede una cabecera sola al final de página */
+  .fila input,.card input,textarea{background:#fff; border:none; color:#000; padding:2px}
+  .thead{display:grid !important}
+  .thead .h span{color:#000; border:1px solid #999}
+  label.f{color:#333}
+  .sub{display:none !important}   /* la base y el código antiguo no salen impresos */
+  .chip{border:1px solid #999}
+  .card.sinmedios{display:none}   /* las secciones vacías no salen en el PDF */
+  #cardRes .hint{display:none}
+  #cardRes .chips{display:grid !important}   /* los contadores sí salen en el PDF */
+  .chip b{font-size:15px}
+  .crono{background:#fff; border:1px solid #999; color:#000 !important; animation:none !important}
+  table.tres{break-inside:avoid}
+  table.tres th,table.tres td{border-color:#999}
+  table.tres tfoot td{color:#000; border-top:1.5px solid #000}
+  tr.detalle{display:none}       /* el desplegable de "quiénes son" no se imprime */
+  .flecha,.plegable{display:none}
+  .cuerpoDesglose{display:block !important}   /* el detalle por tipo sí sale en el PDF */
+  .cuerpoDesglose::before{
+    content:"Detalle por tipo de medio"; display:block;
+    margin:14px 0 -4px; font-size:11px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+}
+</style>
+<script>
+/* tema aplicado antes de pintar, para que no parpadee */
+try{
+  var _t = localStorage.getItem("fsi_tema") ||
+    (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
+  document.documentElement.setAttribute("data-tema", _t);
+}catch(e){}
+</script>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="logo">🔥 <span>CONTROL DE MEDIOS</span> <span class="f">· INCENDIO</span></div>
+    <div class="reloj" id="reloj">--:--</div>
+    <div class="sp"></div>
+    <div class="acts">
+      <button class="btn sm" id="btnTema" onclick="cambiarTema()" title="Cambiar entre tema claro y oscuro">🌙 Oscuro</button>
+      <button class="btn sm" onclick="guardarEnNavegador()" title="Guardar el parte en este navegador">💾 Guardar</button>
+      <button class="btn sm" onclick="abrirPartes()" title="Partes guardados en este navegador">📂 Cargar <span class="npar" id="npar"></span></button>
+      <button class="btn sm" onclick="abrirPDF()" title="Exportar el parte a PDF">📄 PDF</button>
+      <button class="btn sm" onclick="abrirTelefonos()" title="Buscar un número de teléfono">📞 Teléfonos</button>
+      <button class="btn sm dan" onclick="resetearFormulario()" title="Vaciar el parte por completo">♻ Resetear</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- CABECERA DEL PDF (se repite en cada página) -->
+  <div class="solopdf cabpdf">
+    <h1 id="pdfTitulo">CONTROL DE MEDIOS · SALIDA A INCENDIO</h1>
+    <div class="datos" id="pdfDatos"></div>
+  </div>
+
+  <!-- PIE DEL PDF: fecha y hora del dispositivo, abajo a la derecha -->
+  <div class="solopdf piepdf">
+    <span class="izq" id="pdfPieIzq"></span>
+    <span id="pdfPieDer"></span>
+  </div>
+
+  <div id="cuerpo">
+
+  <!-- DATOS DEL INCENDIO -->
+  <section class="card" id="cardInc">
+    <div class="head" onclick="toggle('cardInc')">
+      <h2>Datos del incendio</h2><div class="sp"></div>
+      <span class="cnt" id="incResumen"></span><span class="chev">▾</span>
+    </div>
+    <div class="body">
+      <div class="grid">
+        <div class="f2"><label class="f">Denominación del incendio</label><input id="i_nombre" placeholder="Ej. Monsagro 01"></div>
+        <div><label class="f">Término municipal</label><input id="i_tm"></div>
+        <div><label class="f">Provincia / Comarca</label><input id="i_prov"></div>
+        <div><label class="f">Fecha</label><input id="i_fecha" type="date"></div>
+        <div><label class="f">Dirección de extinción</label><input id="i_dir"></div>
+        <div class="f2"><label class="f">Coordenadas / Paraje</label><input id="i_coord" placeholder="Ej. 40.4712, -6.2054"></div>
+        <div><label class="f">Canal de trabajo</label><input id="i_canal"></div>
+      </div>
+      <div style="margin-top:10px"><label class="f">Observaciones</label><textarea id="i_obs" rows="2"></textarea></div>
+    </div>
+  </section>
+
+  <!-- RESUMEN -->
+  <section class="card" id="cardRes">
+    <div class="head" onclick="toggle('cardRes')">
+      <h2>Resumen operativo</h2><div class="sp"></div><span class="chev">▾</span>
+    </div>
+    <div class="body"><div class="chips" id="chips"></div>
+      <div id="estados"></div>
+      <div id="desglose"></div>
+      <div class="hint">Leyenda de horas — <b>A</b>: aviso · <b>S</b>: salida · <b>LL</b>: llegada · <b>R</b>: regreso · <b>B</b>: base.
+      En el detalle, <b>en camino</b> son los medios que han salido y todavía no han llegado.
+      Con <b>📋 Copiar texto</b> y <b>🖼 JPEG</b> puedes mandar este resumen por Telegram, WhatsApp o correo.
+      Cada medio lleva su cronómetro: el tiempo que lleva fuera desde su <b>salida</b> (S) y la cuenta atrás
+      de la jornada (12 h desde S, o hasta la hora de regreso R si la tiene). La cuenta atrás parpadea
+      en <b>amarillo</b> cuando quedan menos de 2 h y en <b>rojo</b>, más deprisa, cuando queda menos de 1 h.
+      Pulsa ⏱ en cualquier casilla para poner la hora actual.
+      En <b>cuadrillas</b> y <b>autobombas</b>, al poner la llegada se calcula sola la hora de regreso
+      (jornada de 12 h desde la salida menos lo que se tardó en llegar); si escribes otra, manda la tuya.</div>
+    </div>
+  </section>
+
+  <!-- CONTROL DE TIEMPOS -->
+  <section class="card" id="cardTmp">
+    <div class="head" onclick="toggle('cardTmp')">
+      <h2>Control de tiempos</h2><div class="sp"></div>
+      <span class="cnt" id="tmpResumen"></span><span class="chev">▾</span>
+    </div>
+    <div class="body">
+      <div class="chips" id="tmpChips"></div>
+      <div class="tl" id="tmpGraf"></div>
+      <div class="barraDesglose noprint" style="margin-top:8px">
+        <div class="sp"></div>
+        <button class="btn sm" onclick="capturarTiempos()" title="Guardar o compartir la gráfica como imagen JPEG">🖼 JPEG</button>
+      </div>
+      <div class="hint">Cada barra es un medio, de izquierda a derecha según la hora del día.
+      La línea naranja vertical es <b>ahora</b>. El rayado es lo que le queda de jornada: se pone
+      en <b>amarillo</b> a menos de 2 h y en <b>rojo</b> a menos de 1 h o si ya se ha pasado.
+      Solo salen los medios que tienen hora de salida (S).</div>
+    </div>
+  </section>
+
+  <div id="secciones"></div>
+
+  </div><!-- /cuerpo -->
+</main>
+
+<!-- MODAL AÑADIR -->
+<div class="ov" id="ovAdd">
+  <div class="modal">
+    <div class="mh"><h3 id="addTit">Añadir medio</h3><button class="btn sm gh" onclick="cerrar('ovAdd')">✕</button></div>
+    <div class="mb">
+      <input id="buscar" placeholder="Buscar indicativo o ubicación…" oninput="pintarCatalogo()">
+      <div class="lista" id="listaCat"></div>
+      <div class="hint">Toca un medio para incorporarlo al parte. La ✕ lo elimina del catálogo (solo los añadidos por ti).</div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="cerrar('ovAdd')">Cerrar</button>
+      <button class="btn pri" onclick="abrirNuevo()">＋ Medio nuevo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO MEDIO -->
+<div class="ov" id="ovNew">
+  <div class="modal" style="max-width:460px">
+    <div class="mh"><h3>Nuevo medio en el catálogo</h3><button class="btn sm gh" onclick="cerrar('ovNew')">✕</button></div>
+    <div class="mb">
+      <div class="grid" style="grid-template-columns:1fr">
+        <div><label class="f">Categoría</label><select id="n_cat"></select></div>
+        <div><label class="f">Indicativo *</label><input id="n_ind" placeholder="Ej. C2Y-12.5"></div>
+        <div><label class="f">Provincia</label><select id="n_prov" onchange="provSelect(this)"></select></div>
+        <div id="n_eamBox"><label class="f">EAM (opcional)</label><input id="n_eam" placeholder="Ej. EAM Ciudad Rodrigo"></div>
+      </div>
+      <div class="hint">Se guarda en el catálogo de este dispositivo y se añade al parte.</div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="cerrar('ovNew')">Cancelar</button>
+      <button class="btn pri" onclick="guardarNuevo()">Guardar y añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR UN MEDIO DEL PARTE -->
+<div class="ov" id="ovEdit">
+  <div class="modal" style="max-width:480px">
+    <div class="mh"><h3 id="edTit">Editar medio</h3><button class="btn sm gh" onclick="cerrar('ovEdit')">✕</button></div>
+    <div class="mb">
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="f2"><label class="f">Indicativo *</label><input id="e_ind"></div>
+        <div><label class="f">Tipo de medio</label><select id="e_cat"></select></div>
+        <div><label class="f">Nº de personas</label>
+          <input id="e_pax" type="number" min="0" step="1" inputmode="numeric"></div>
+        <div><label class="f">Provincia</label><select id="e_prov" onchange="provSelect(this)"></select></div>
+        <div class="f2"><label class="f">EAM (agentes)</label><input id="e_eam" placeholder="Ej. EAM Ciudad Rodrigo"></div>
+        <div><label class="f">Tf. abreviado</label><input id="e_telC" type="tel" inputmode="tel"></div>
+        <div><label class="f">Teléfono</label><input id="e_telL" type="tel" inputmode="tel"></div>
+        <div class="f2"><label class="f">Código antiguo</label><input id="e_ant"></div>
+      </div>
+      <div class="hint">Las horas se siguen poniendo en la tabla. En técnicos y agentes cada medio cuenta como una persona,
+      así que ahí el número de personas no se usa.</div>
+    </div>
+    <div class="mf">
+      <button class="btn dan" onclick="quitarDesdeEdicion()">🗑 Quitar del parte</button>
+      <div class="sp"></div>
+      <button class="btn" onclick="cerrar('ovEdit')">Cancelar</button>
+      <button class="btn pri" onclick="guardarEdicion()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: QUÉ PDF SE EXPORTA -->
+<div class="ov" id="ovPdf">
+  <div class="modal" style="max-width:460px">
+    <div class="mh"><h3>Exportar a PDF</h3><button class="btn sm gh" onclick="cerrar('ovPdf')">✕</button></div>
+    <div class="mb">
+      <div class="lista">
+        <div class="item" onclick="cerrar('ovPdf');crearPDF('completo')">
+          <div style="flex:1">
+            <div class="i1">📄 Parte completo</div>
+            <div class="i2">Datos del incendio, contadores y todos los medios con teléfonos, horas y tiempos.</div>
+          </div>
+        </div>
+        <div class="item" onclick="cerrar('ovPdf');crearPDF('tel')">
+          <div style="flex:1">
+            <div class="i1">📞 Solo indicativos y teléfonos</div>
+            <div class="i2">Listado de contacto: indicativo o código de cada medio y su teléfono.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn" onclick="cerrar('ovPdf')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- MODAL PARTES GUARDADOS EN EL NAVEGADOR -->
+<div class="ov" id="ovPar">
+  <div class="modal">
+    <div class="mh"><h3>Partes guardados en este navegador</h3><button class="btn sm gh" onclick="cerrar('ovPar')">✕</button></div>
+    <div class="mb">
+      <input id="busPar" placeholder="Buscar por nombre, término municipal o fecha…" oninput="pintarPartes()">
+      <div class="lista" id="listaPar"></div>
+      <div class="hint">Los partes se quedan guardados en este dispositivo y no se borran: al cargar otro parte
+      o al resetear, el que tengas en pantalla se archiva antes automáticamente.</div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="cerrar('ovPar')">Cerrar</button>
+      <button class="btn pri" onclick="guardarEnNavegador()">💾 Guardar el parte actual</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUSCADOR DE TELÉFONOS -->
+<div class="ov" id="ovTel">
+  <div class="modal">
+    <div class="mh"><h3>Buscar teléfono</h3><button class="btn sm gh" onclick="cerrar('ovTel')">✕</button></div>
+    <div class="mb">
+      <input id="busTel" placeholder="Indicativo, base o número…" oninput="pintarTelefonos()">
+      <div class="tabsel" id="filtroTel"></div>
+      <div class="lista" id="listaTel"></div>
+      <div class="hint">Se buscan los teléfonos apuntados en los medios del parte. Filtra por tipo de medio con los botones y toca un número para llamar.</div>
+    </div>
+    <div class="mf"><button class="btn" onclick="cerrar('ovTel')">Cerrar</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Exportación a PDF (igual que en croquis-incendios-movil): jsPDF + autoTable -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+/* =========================================================
+   CATÁLOGO BASE — Códigos nuevos de medios (sin medios aéreos)
+   ========================================================= */
+const CAT_BASE = {
+  tecnicos: [],
+  agentes: [],
+  cuadrillas: [
+    {ind:"R2Y-1.5",  ubi:"Casillas / Navasfrías / El Payo",     ant:"R-1.5"},
+    {ind:"R2Y-2.5",  ubi:"Peñaparda / Villasrubias / Robleda",  ant:"R-2.5"},
+    {ind:"R2Y-3.5",  ubi:"Sahugo / Martiago / Agallas",         ant:"R-3.5"},
+    {ind:"R2Y-4.5",  ubi:"Serradillas",                         ant:"R-4.5"},
+    {ind:"R2Y-5.5",  ubi:"Monsagro",                            ant:"R-5.5"},
+    {ind:"R2Y-6.5",  ubi:"El Maíllo",                           ant:"R-6.5"},
+    {ind:"R2Y-7.5",  ubi:"Herguijuela de la Sierra",            ant:"R-7.5"},
+    {ind:"R2Y-8.5",  ubi:"Garcibuey (Quilamas)",                ant:"R-8.5"},
+    {ind:"R2Y-9.5",  ubi:"Lagunilla",                           ant:"R-9.5"},
+    {ind:"R2Y-10.5", ubi:"Candelario",                          ant:"R-10.5"},
+    {ind:"R2Y-11.5", ubi:"Sobradillo",                          ant:"R-11.5"},
+    {ind:"R3Y-85",   ubi:"La Fuente de San Esteban (UBA)",      ant:"UBA-1.5"},
+    {ind:"R3Y-62.5", ubi:"El Maíllo",                           ant:"N-2.5"},
+    {ind:"R3Y-63.5", ubi:"Guadramiro",                          ant:"N-3.5"}
+  ],
+  autobombas: [
+    {ind:"C2Y-1.5",   ubi:"Vitigudino",           ant:"C-1.5"},
+    {ind:"C2Y-1.5-N", ubi:"Vitigudino (nocturna)",ant:"C-1.5N"},
+    {ind:"C2Y-2.5",   ubi:"Ciudad Rodrigo",       ant:"C-2.5"},
+    {ind:"C1Y-3.5",   ubi:"Navasfrías",           ant:"C-3.5"},
+    {ind:"C2Y-4.5",   ubi:"Robleda",              ant:"C-4.5"},
+    {ind:"C2Y-4.5-N", ubi:"Robleda (nocturna)",   ant:"C-4.5N"},
+    {ind:"C2Y-5.5",   ubi:"Serradilla",           ant:"C-5.5"},
+    {ind:"C2Y-6.5",   ubi:"El Maíllo",            ant:"C-6.5"},
+    {ind:"C2Y-7.5",   ubi:"Herguijuela",          ant:"C-7.5"},
+    {ind:"C2Y-8.5",   ubi:"Miranda del Castañar", ant:"C-8.5"},
+    {ind:"C2Y-8.5-N", ubi:"Miranda del Castañar (nocturna)", ant:"C-8.5N"},
+    {ind:"C2Y-9.5",   ubi:"Lagunilla",            ant:"C-9.5"},
+    {ind:"C2Y-10.5",  ubi:"Candelario",           ant:"C-10.5"},
+    {ind:"C2Y-11.5",  ubi:"Cabrerizos",           ant:"C-11.5"},
+    {ind:"C2Y-71.5",  ubi:"Lumbrales",            ant:"C-17.5"},
+    {ind:"C2Y-72.5",  ubi:"Agallas",              ant:"C-18.5"},
+    {ind:"C2Y-73.5",  ubi:"El Maíllo",            ant:"C-19.5"},
+    {ind:"C2Y-85",    ubi:"La Fuente de San Esteban (UBA)", ant:"UBA-1.5"}
+  ],
+  buldozers: [
+    {ind:"PY-1.5",  ubi:"El Maíllo",            ant:"D-1.5"},
+    {ind:"PY-1.5B", ubi:"El Maíllo (góndola)",  ant:"D-1.5R"},
+    {ind:"PY-3.5",  ubi:"El Bodón",             ant:"D-3.5"},
+    {ind:"PY-3.5B", ubi:"El Bodón (góndola)",   ant:"D-3.5R"},
+    {ind:"PY-5.5",  ubi:"",                     ant:"D-5.5"},
+    {ind:"PY-5.5B", ubi:"(góndola)",            ant:"D-5.5R"}
+  ],
+  bomberos: [],
+  otros: []
+};
+
+const SECS = [
+  {id:"tecnicos",   tit:"Técnicos",             tel:true},
+  {id:"agentes",    tit:"Agentes",              tel:true, eam:true},
+  {id:"cuadrillas", tit:"Cuadrillas",           pax:true, tel1:true},
+  {id:"autobombas", tit:"Autobombas",           pax:true},
+  {id:"buldozers",  tit:"Buldózers / Maquinaria", pax:true, tel1:true},
+  {id:"bomberos",   tit:"Bomberos",             pax:true},
+  {id:"otros",      tit:"Otros medios",         pax:true, tel1:true}
+];
+const HITOS = ["A","S","LL","R","B"];
+/* provincias por orden alfabético; se pueden añadir otras y quedan guardadas */
+const PROVS_BASE = ["AV","BU","LE","PA","SA","SG","SO","VA","ZA"];
+const PROV_DEF = "SA";               /* la que sale marcada mientras no se elija otra */
+const K_PROVS = "fsi_provincias_v1";
+function provsExtra(){
+  try{ const a = JSON.parse(LS.get(K_PROVS)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function listaProvs(){ return [...new Set(PROVS_BASE.concat(provsExtra()))].sort(); }
+/* pide una provincia nueva y la guarda en este dispositivo; devuelve su código o null */
+function anadirProv(){
+  const t = prompt("Añadir provincia — abreviatura (p. ej. CC, MA, CR):");
+  if(t === null) return null;
+  const p = t.trim().toUpperCase().replace(/[^A-ZÁÉÍÓÚÑ]/g,"").slice(0,4);
+  if(!p) return null;
+  if(!listaProvs().includes(p)){
+    const e = provsExtra(); e.push(p);
+    LS.set(K_PROVS, JSON.stringify(e));
+    toast(p+" añadida a la lista de provincias");
+  }
+  return p;
+}
+const opcionesProv = sel => {
+  const s = sel || PROV_DEF;
+  return listaProvs().map(p=>`<option value="${p}" ${p===s?"selected":""}>${p}</option>`).join("") +
+    `<option value="__nueva">＋ Otra provincia…</option>`;
+};
+/* desplegable de la tabla */
+function setProv(id, sel){
+  const m = find(id); if(!m) return;
+  if(sel.value === "__nueva"){
+    const p = anadirProv();
+    sel.value = p || m.prov || "";
+    if(!p) return;
+    m.prov = p; guardar(); repintar(m.cat); return;
+  }
+  m.prov = sel.value; guardar();
+}
+/* desplegables de las fichas (alta y edición) */
+function provSelect(sel){
+  if(sel.value !== "__nueva") return;
+  const p = anadirProv();
+  sel.innerHTML = opcionesProv(p || "");
+}
+/* personas que aporta un medio: técnicos y agentes cuentan uno; el resto, su nº de personas */
+const personasDe = m => (m.cat==="tecnicos"||m.cat==="agentes") ? 1 : (parseInt(m.pax)||0);
+const K_CAT = "fsi_catalogo_v1", K_ST = "fsi_parte_v1", K_TEMA = "fsi_tema",
+      K_PARTES = "fsi_partes_v1";   /* archivo de partes guardados en el navegador */
+
+/* almacenamiento tolerante a fallos (modo privado, file://, etc.) */
+const LS = {
+  get(k){ try{ return window.localStorage.getItem(k); }catch(e){ return LS.mem[k]||null; } },
+  set(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){ LS.mem[k]=v; } },
+  del(k){ try{ window.localStorage.removeItem(k); }catch(e){ delete LS.mem[k]; } },
+  mem:{}
+};
+
+/* =========================== ESTADO =========================== */
+let catalogo = cargarCatalogo();
+let st = cargarParte();
+let secAbierta = null;
+
+function cargarCatalogo(){
+  try{
+    const u = JSON.parse(LS.get(K_CAT)||"{}");
+    const c = {};
+    SECS.forEach(s=> c[s.id] = (CAT_BASE[s.id]||[]).map(x=>({...x,base:true})).concat((u[s.id]||[])));
+    return c;
+  }catch(e){ const c={}; SECS.forEach(s=>c[s.id]=(CAT_BASE[s.id]||[]).map(x=>({...x,base:true}))); return c; }
+}
+function guardarCatalogo(){
+  const u={}; SECS.forEach(s=> u[s.id]=catalogo[s.id].filter(x=>!x.base));
+  LS.set(K_CAT, JSON.stringify(u));
+}
+function parteVacio(){
+  return {inc:{}, medios:[]};
+}
+function cargarParte(){
+  try{ const p = JSON.parse(LS.get(K_ST)); return (p&&p.medios)?conProv(p):parteVacio(); }
+  catch(e){ return parteVacio(); }
+}
+/* partes antiguos podían traer medios sin provincia: se les pone la de por defecto */
+function conProv(p){ (p.medios||[]).forEach(m=>{ if(!m.prov) m.prov = PROV_DEF; }); return p; }
+function guardar(){
+  SECS.forEach(()=>{});
+  st.inc = {
+    nombre:val("i_nombre"), tm:val("i_tm"), prov:val("i_prov"), fecha:val("i_fecha"),
+    dir:val("i_dir"), coord:val("i_coord"), canal:val("i_canal"), obs:val("i_obs")
+  };
+  LS.set(K_ST, JSON.stringify(st));
+  resumen();
+}
+const val = id => (document.getElementById(id)||{}).value || "";
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* =========================== RENDER =========================== */
+function pintarSecciones(){
+  const cont = document.getElementById("secciones");
+  cont.innerHTML = SECS.map(s=>`
+    <section class="card" id="card_${s.id}">
+      <div class="head" onclick="toggle('card_${s.id}')">
+        <h2>${s.tit}</h2><div class="sp"></div>
+        <span class="cnt" id="cnt_${s.id}"></span><span class="chev">▾</span>
+      </div>
+      <div class="body">
+        <div id="tab_${s.id}"></div>
+        <div class="addrow noprint">
+          <button class="btn pri" onclick="abrirAdd('${s.id}')">＋ Añadir ${s.tit.toLowerCase()}</button>
+        </div>
+      </div>
+    </section>`).join("");
+  SECS.forEach(s=>pintarTabla(s));
+}
+
+function cols(s){
+  /* en agentes la primera celda lleva el EAM grande y debajo indicativo y provincia */
+  let c;
+  if(s.eam){ c = "minmax(190px,1.8fr)"; }
+  else{
+    c  = s.tel ? "minmax(120px,1.4fr)" : "minmax(140px,1.5fr)";
+    c += " 74px";                                            /* provincia */
+  }
+  if(s.tel)  c += " minmax(80px,.7fr) minmax(110px,.9fr)";   /* abreviado + largo */
+  if(s.tel1) c += " minmax(105px,1fr)";                      /* teléfono único */
+  if(s.pax)  c += " 56px";
+  return c + " repeat(5,minmax(78px,1fr)) 62px";
+}
+
+function pintarTabla(s){
+  const cont = document.getElementById("tab_"+s.id);
+  const ms = st.medios.filter(m=>m.cat===s.id);
+  document.getElementById("card_"+s.id).classList.toggle("sinmedios", !ms.length);
+  document.getElementById("cnt_"+s.id).textContent =
+    ms.length ? ms.length + (ms.length===1?" medio":" medios") : "—";
+  if(!ms.length){ cont.innerHTML = `<div class="vacio">Sin medios asignados en esta sección.</div>`; return; }
+  const C = cols(s);
+  let h = `<div class="thead" style="--cols:${C}">
+      ${s.eam ? '<div class="h l">EAM · indicativo · provincia</div>'
+              : '<div class="h l">Indicativo</div><div class="h">Prov.</div>'}
+      ${s.tel?'<div class="h l">Tf. abrev.</div><div class="h l">Tfno. largo</div>':''}
+      ${s.tel1?'<div class="h l">Teléfono</div>':''}
+      ${s.pax?'<div class="h">Nº pers.</div>':''}
+      <div class="h"><span class="hA">A</span></div>
+      <div class="h"><span class="hS">S</span></div>
+      <div class="h"><span class="hLL">LL</span></div>
+      <div class="h"><span class="hR">R</span></div>
+      <div class="h"><span class="hB">B</span></div>
+      <div class="h"></div></div>`;
+  h += ms.map(m=>fila(m,s,C)).join("");
+  cont.innerHTML = h;
+}
+
+function fila(m,s,C){
+  const est = estado(m);
+  const sub = m.ant ? "ant. "+m.ant : "";
+  const cr = crono(m);
+  const dup = !!duplicado(m.ind, m.id);   /* solo puede darse en partes antiguos */
+  const selProv = `<select class="prov" onchange="setProv('${m.id}',this)">${opcionesProv(m.prov)}</select>`;
+  /* técnicos y agentes no llevan cronómetro */
+  const conCrono = !SIN_CRONO.includes(m.cat);
+  const pie = `<div class="sub">${dup?'<span class="pto"></span><b class="avdup">Medio duplicado</b> · ':''}${esc(sub)}</div>` +
+    (conCrono ? `<div class="crono ${cr.fin?"fin":""} ${cr.av}" id="cr_${m.id}">${cr.t?esc(cr.t):""}</div>` : "");
+  return `<div class="fila est-${est}${dup?" dup":""}" style="--cols:${C}" id="f_${m.id}">
+    ${s.eam ? `
+    <div class="cel cInd cAg">
+      <div class="ind eamG"><input value="${esc(m.eam||'')}" placeholder="EAM" onchange="setCampo('${m.id}','eam',this.value)"></div>
+      <div class="bajoEam">
+        <input class="indPeq" value="${esc(m.ind)}" placeholder="Indicativo" onchange="setCampo('${m.id}','ind',this.value)">
+        ${selProv}
+      </div>
+      ${pie}
+    </div>` : `
+    <div class="cel cInd">
+      <div class="ind"><input value="${esc(m.ind)}" onchange="setCampo('${m.id}','ind',this.value)"></div>
+      ${pie}
+    </div>
+    <div class="cel cProv"><div class="mlab">Provincia</div>${selProv}</div>`}
+    ${s.tel?`
+      <div class="cel"><div class="mlab">Tf. abrev.</div>${celdaTel(m,'telC')}</div>
+      <div class="cel"><div class="mlab">Tfno. largo</div>${celdaTel(m,'telL')}</div>`:''}
+    ${s.tel1?`
+      <div class="cel"><div class="mlab">Teléfono</div>${celdaTel(m,'telL')}</div>`:''}
+    ${s.pax?`
+      <div class="cel cPax"><div class="mlab">Nº personas</div>
+        <input class="pax" type="number" min="0" step="1" inputmode="numeric" value="${esc(m.pax||'')}"
+               onchange="setPax('${m.id}',this.value)"></div>`:''}
+    ${HITOS.map(hh=>`
+      <div class="cel"><div class="mlab">${hh}</div>
+        <div class="hcell">
+          <input type="time" class="${hh==="R"&&m.rAuto?"calc":""}" value="${m.h[hh]||''}"
+                 ${hh==="R"&&m.rAuto?'title="Calculada: R = S + 12 h − (LL − S). Escribe otra hora para fijarla a mano."':''}
+                 onchange="setHora('${m.id}','${hh}',this.value)">
+          <button class="now" title="Hora actual" onclick="ahora('${m.id}','${hh}')">⏱</button>
+        </div>
+      </div>`).join("")}
+    <div class="cel cDel noprint">
+      <button class="ed" title="Editar este medio" onclick="abrirEditar('${m.id}')">✎</button>
+      <button class="del" title="Quitar del parte" onclick="quitar('${m.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+const esc = t => String(t==null?"":t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- LLAMADAS DESDE EL DISPOSITIVO ----------
+   El número se limpia (solo dígitos, +, * y #) y se abre con tel:, que en el
+   móvil abre el marcador y en el ordenador la app de llamadas del sistema.   */
+const telHref = t => "tel:" + String(t||"").replace(/[^\d+*#]/g,"");
+function llamar(num){
+  const n = String(num||"").replace(/[^\d+*#]/g,"");
+  if(!n){ toast("Ese medio no tiene teléfono","err"); return; }
+  const a = document.createElement("a");
+  a.href = "tel:"+n; a.style.display="none";
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>a.remove(), 500);
+  toast("Llamando a "+num);
+}
+/* celda de teléfono: campo editable + botón de llamada cuando hay número */
+function celdaTel(m,k){
+  const v = String(m[k]||"");
+  const seguro = v.replace(/['\\]/g,"");
+  return `<div class="telcell">
+    <input type="tel" inputmode="tel" value="${esc(v)}" onchange="setTel('${m.id}','${k}',this.value)">
+    ${v?`<button class="now call" title="Llamar a ${esc(v)}" onclick="llamar('${esc(seguro)}')">📞</button>`:''}
+  </div>`;
+}
+function setTel(id,k,v){
+  const m=find(id); if(!m) return;
+  m[k]=v; guardar(); repintar(m.cat);   /* repinta para que aparezca o desaparezca el 📞 */
+}
+
+function estado(m){
+  for(let i=HITOS.length-1;i>=0;i--){
+    const hh = HITOS[i];
+    if(hh==="B" && !yaEnBase(m)) continue;        /* la base prevista no cuenta */
+    if(hh==="R" && !yaRegresa(m)) continue;       /* el regreso previsto tampoco */
+    if(m.h[hh]) return hh;
+  }
+  return "0";
+}
+/* cronómetro de cada medio: tiempo transcurrido desde su hora de salida (S) y
+   cuenta atrás de la jornada (12 h desde S). Si ya está en base o de regreso se
+   congela con el total; si no, corre hasta la hora actual.
+   La cuenta atrás va contra la hora de regreso R (escrita o prevista); si no la
+   hay, contra S + 12 h. Avisa en amarillo a menos de 2 h y en rojo a menos de 1. */
+const DUR = n => Math.floor(Math.abs(n)/60) + "h " + String(Math.abs(n)%60).padStart(2,"0") + "m";
+function crono(m){
+  const vacio = {t:"", fin:false, av:""};
+  if(!m.h.S) return vacio;
+  const s = mins(m.h.S);
+  if(isNaN(s)) return vacio;
+  const fin = yaEnBase(m) ? m.h.B : (yaRegresa(m) ? m.h.R : "");
+  let d = mins(fin || horaActual()) - s;
+  if(d < 0) d += 1440;                                   /* pasada la medianoche */
+  if(fin) return {t:"⏱ "+DUR(d)+" (total)", fin:true, av:""};
+
+  /* hora límite: R si la hay, y si no la jornada completa de 12 h desde S */
+  const lim = isNaN(mins(m.h.R)) ? s + JORNADA : mins(m.h.R) + (mins(m.h.R) < s ? 1440 : 0);
+  let q = lim - s - d;                                   /* minutos que quedan */
+  const av = q < 0 ? "avR" : (q < 60 ? "avR" : (q < 120 ? "avA" : ""));
+  const cuenta = q >= 0 ? "⏳ quedan "+DUR(q) : "⏳ pasado "+DUR(q);
+  return {t:"⏱ "+DUR(d)+" · "+cuenta, fin:false, av};
+}
+/* =========================== CONTROL DE TIEMPOS (gráfico) ===========================
+   Una barra por medio movilizado, en la escala horaria del día:
+   naranja = de camino (S→LL) · verde = en el incendio · gris = de vuelta (R→B) ·
+   rayado = lo que le queda de jornada · rojo macizo = tiempo pasado del límite.
+   Todo se mide en minutos respecto a "ahora": lo pasado es negativo.          */
+function tramo(a,b){                       /* minutos de a hasta b, hacia delante */
+  const x = mins(a), y = mins(b);
+  if(isNaN(x) || isNaN(y)) return NaN;
+  let d = y - x; return d < 0 ? d + 1440 : d;
+}
+function lineaDe(m){
+  const s = mins(m.h.S); if(isNaN(s)) return null;
+  const ahora = mins(horaActual());
+  let ini = s - ahora; if(ini > 0) ini -= 1440;          /* la salida siempre queda atrás */
+  const dLL = tramo(m.h.S, m.h.LL);
+  const fin = yaEnBase(m)  ? ini + tramo(m.h.S, m.h.B)
+            : yaRegresa(m) ? ini + tramo(m.h.S, m.h.R) : null;
+  const dR  = tramo(m.h.S, m.h.R);
+  const lim = isNaN(dR) ? ini + JORNADA : ini + dR;      /* fin de jornada previsto */
+  const queda = lim;                                     /* respecto a ahora (0) */
+  return { m, ini, ll: isNaN(dLL) ? null : ini + dLL, fin, lim, queda,
+           nom: (m.eam && m.eam.trim()) || m.ind || "sin indicativo",
+           pie: secOf(m.cat).tit };
+}
+/* datos y escala de la gráfica, compartidos por la pantalla y por la captura JPEG */
+const avisoTmp = f => f.fin !== null ? "" : (f.queda < 60 ? "avR" : (f.queda < 120 ? "avA" : ""));
+function escalaTiempos(){
+  /* primero los que siguen fuera, del más apurado al que más tiempo le queda */
+  const filas = st.medios.map(lineaDe).filter(Boolean)
+    .sort((a,b)=> (a.fin===null?0:1) - (b.fin===null?0:1) || a.lim - b.lim);
+  const ahora = mins(horaActual());
+  let t0 = Math.min(0, ...filas.map(f=>f.ini));
+  let t1 = Math.max(0, ...filas.map(f=>Math.max(f.lim, f.fin===null?0:f.fin)));
+  t0 = Math.floor((ahora+t0)/60)*60 - ahora;             /* cuadrar con la hora en punto */
+  t1 = Math.ceil((ahora+t1)/60)*60 - ahora;
+  if(t1 - t0 < 120) t1 = t0 + 120;
+  return { filas, ahora, t0, t1, paso: (t1-t0) > 60*14 ? 120 : 60,
+           sinS: st.medios.length - filas.length };
+}
+function pintarTiempos(){
+  const E = escalaTiempos();
+  const filas = E.filas, sinS = E.sinS;
+  const cont  = document.getElementById("tmpGraf");
+  const chips = document.getElementById("tmpChips");
+  const rot   = document.getElementById("tmpResumen");
+  if(!cont) return;
+
+  const av = avisoTmp;
+  const nAvA = filas.filter(f=>av(f)==="avA").length, nAvR = filas.filter(f=>av(f)==="avR").length;
+  const chip = (t,n,c) => `<div class="chip ${c||""}"><span>${t}</span><b>${n}</b></div>`;
+  chips.innerHTML =
+    chip("Movilizados", filas.length, "gordo") +
+    chip("Sin salida", sinS) +
+    chip("Menos de 2 h", nAvA) +
+    chip("Menos de 1 h", nAvR) +
+    chip("Ya de vuelta", filas.filter(f=>f.fin!==null).length);
+  rot.textContent = filas.length ? filas.length+" en marcha" + (nAvR?" · "+nAvR+" al límite":"") : "sin medios en marcha";
+
+  if(!filas.length){
+    cont.innerHTML = `<div class="vacio">Ningún medio tiene todavía hora de salida (S).</div>`;
+    return;
+  }
+  /* escala: desde la salida más antigua hasta el último final previsto, en horas justas */
+  const ahora = E.ahora, t0 = E.t0, t1 = E.t1;
+  const X = v => ((Math.min(Math.max(v,t0),t1) - t0) / (t1 - t0) * 100).toFixed(2)+"%";
+  const W = (a,b) => (((Math.min(b,t1) - Math.max(a,t0)) / (t1 - t0)) * 100).toFixed(2)+"%";
+  const barra = (a,b,cl) => (b<=a || b<t0 || a>t1) ? "" :
+    `<div class="tlB ${cl}" style="left:${X(a)};width:${W(a,b)}"></div>`;
+
+  /* rejilla y rótulos: una marca por hora (o cada 2 h si el rango es largo) */
+  const paso = E.paso;
+  let rej = "", rot2 = "";
+  for(let v = t0; v <= t1; v += paso){
+    rej  += `<div class="tlG" style="left:${X(v)}"></div>`;
+    rot2 += `<span style="left:${X(v)}">${hhmm(ahora+v)}</span>`;
+  }
+  cont.innerHTML = `<div class="tlin">
+    <div class="tlEje"><div></div><div class="tlHoras">${rot2}</div><div></div></div>
+    ${filas.map(f=>{
+      const a = av(f), enCam = f.ll !== null;
+      const hasta = f.fin !== null ? f.fin : 0;          /* hasta el final real o hasta ahora */
+      const cuerpo =
+        rej +
+        (enCam ? barra(f.ini, Math.min(f.ll, hasta), "cam")
+               : barra(f.ini, hasta, "cam")) +
+        (enCam ? barra(f.ll, f.fin !== null ? Math.min(f.fin, f.lim) : 0, "inc") : "") +
+        (f.fin !== null && f.fin > f.lim ? barra(f.lim, f.fin, "vue") : "") +
+        (f.fin === null && f.lim > 0 ? barra(0, f.lim, "qda "+a) : "") +
+        (f.fin === null && f.lim < 0 ? barra(f.lim, 0, "pas") : "") +
+        `<div class="tlAhora" style="left:${X(0)}"></div>`;
+      const txt = f.fin !== null ? "✓ "+DUR(f.fin - f.ini)
+                : f.queda >= 0 ? DUR(f.queda) : "+"+DUR(f.queda);
+      return `<div class="tlFila">
+        <div class="tlNom"><b>${esc(f.nom)}</b><small>${esc(f.pie)}</small></div>
+        <div class="tlPista">${cuerpo}</div>
+        <div class="tlQ ${f.fin!==null?"fin":a}">${txt}</div>
+      </div>`;
+    }).join("")}
+    <div class="tlLey">
+      <span><i class="cam"></i>De camino</span>
+      <span><i class="inc"></i>En el incendio</span>
+      <span><i class="qda"></i>Le queda</span>
+      <span><i class="pas"></i>Pasado del límite</span>
+      <span><i class="vue"></i>Vuelta a base</span>
+      <span><i class="ahora"></i>Ahora</span>
+    </div>
+  </div>`;
+}
+const mins = t => { const p=(t||"").split(":"); return p.length<2?NaN:(+p[0])*60+(+p[1]); };
+const hhmm = n => { const m=((n%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+function horaActual(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+
+/* --- horas calculadas en retenes y autobombas ----------------------------
+   La jornada acaba en base 12 h después de la salida (B = S + 12 h) y la
+   vuelta dura lo mismo que la ida (LL − S), así que R = B − (LL − S).
+   Las dos son previsiones: hasta que no se escriben a mano (o con ⏱) el
+   medio sigue contando como movilizado.                                    */
+const SIN_CRONO = ["tecnicos","agentes"];   /* secciones sin cronómetro en la fila */
+const AUTO_R  = ["cuadrillas","autobombas"];
+const JORNADA = 12*60;
+function calcBase(m){
+  if(!AUTO_R.includes(m.cat) || m.bManual) return;
+  const s = mins(m.h.S);
+  if(isNaN(s)){ if(m.bAuto){ m.h.B=""; delete m.bAuto; } return; }
+  m.h.B = hhmm(s + JORNADA);
+  m.bAuto = true;
+}
+function calcRegreso(m){
+  if(!AUTO_R.includes(m.cat) || m.rManual) return;
+  const s = mins(m.h.S), ll = mins(m.h.LL);
+  if(isNaN(s) || isNaN(ll)){ if(m.rAuto){ m.h.R=""; delete m.rAuto; } return; }
+  let ida = ll - s; if(ida < 0) ida += 1440;      /* llegada pasada la medianoche */
+  m.h.R = hhmm(s + JORNADA - ida);
+  m.rAuto = true;
+}
+/* una hora prevista no es un hito cumplido */
+const yaEnBase = m => !!m.h.B && !m.bAuto;
+const yaRegresa = m => !!m.h.R && !m.rAuto;
+
+/* =========================== ACCIONES =========================== */
+function setCampo(id,k,v){
+  const m=find(id); if(!m)return;
+  if(k==="ind"){                       /* al renombrar tampoco puede quedar duplicado */
+    const d = duplicado(v,id);
+    if(d){ avisoDuplicado(v.trim(), d); repintar(m.cat); return; }
+  }
+  m[k]=v; guardar();
+}
+function setPax(id,v){ const m=find(id); if(!m)return; m.pax=v.replace(/\D/g,""); guardar(); }
+function setHora(id,h,v){ const m=find(id); if(!m)return; m.h[h]=v; trasHora(m,h,!!v); guardar(); repintar(m.cat); }
+function ahora(id,h){ const m=find(id); if(!m)return; m.h[h]=horaActual(); trasHora(m,h,true); guardar(); repintar(m.cat); }
+/* una R o una B escritas a mano mandan; si se borran, vuelven a calcularse solas */
+function trasHora(m,h,puesta){
+  if(h==="R"){ if(puesta){ m.rManual=true; delete m.rAuto; } else { delete m.rManual; } }
+  if(h==="B"){ if(puesta){ m.bManual=true; delete m.bAuto; } else { delete m.bManual; } }
+  calcBase(m);
+  calcRegreso(m);
+}
+const find = id => st.medios.find(m=>m.id===id);
+const secOf = id => SECS.find(s=>s.id===id);
+function repintar(cat){ pintarTabla(secOf(cat)); resumen(); }
+
+/* ---- edición de un medio ya añadido al parte ---- */
+let editando = null;
+function abrirEditar(id){
+  const m = find(id); if(!m) return;
+  editando = id;
+  document.getElementById("edTit").textContent = "Editar · " + m.ind;
+  document.getElementById("e_cat").innerHTML =
+    SECS.map(s=>`<option value="${s.id}" ${s.id===m.cat?"selected":""}>${s.tit}</option>`).join("");
+  const v = (k,val)=>document.getElementById(k).value = val||"";
+  document.getElementById("e_prov").innerHTML = opcionesProv(m.prov);
+  v("e_ind", m.ind); v("e_ant", m.ant); v("e_eam", m.eam);
+  v("e_telC", m.telC); v("e_telL", m.telL); v("e_pax", m.pax);
+  document.getElementById("ovEdit").classList.add("on");
+}
+function guardarEdicion(){
+  const m = find(editando); if(!m){ cerrar("ovEdit"); return; }
+  const ind = val("e_ind").trim();
+  if(!ind){ toast("El indicativo es obligatorio","err"); return; }
+  const d = duplicado(ind, m.id);
+  if(d){ avisoDuplicado(ind, d); return; }
+  const antes = m.cat;
+  m.ind  = ind;
+  m.cat  = val("e_cat") || m.cat;
+  m.prov = val("e_prov");
+  m.eam  = val("e_eam").trim();
+  m.ant  = val("e_ant").trim();
+  m.telC = val("e_telC").trim();
+  m.telL = val("e_telL").trim();
+  m.pax  = val("e_pax").replace(/\D/g,"");
+  guardar();
+  if(antes !== m.cat){ repintar(antes); const c=document.getElementById("card_"+m.cat); if(c) c.classList.remove("col"); }
+  repintar(m.cat);
+  cerrar("ovEdit");
+  toast(m.ind + " actualizado");
+  irAMedio(m.id);
+}
+function quitarDesdeEdicion(){
+  const id = editando;
+  cerrar("ovEdit");
+  quitar(id);
+}
+
+function quitar(id){
+  const m=find(id); if(!m) return;
+  if(!confirm("¿Quitar "+m.ind+" del parte?")) return;
+  st.medios = st.medios.filter(x=>x.id!==id);
+  guardar(); repintar(m.cat);
+}
+function toggle(id){ document.getElementById(id).classList.toggle("col"); }
+
+/* =========================== AÑADIR =========================== */
+function abrirAdd(cat){
+  secAbierta = cat;
+  document.getElementById("addTit").textContent = "Añadir · "+secOf(cat).tit;
+  document.getElementById("buscar").value="";
+  pintarCatalogo();
+  document.getElementById("ovAdd").classList.add("on");
+}
+function cerrar(id){ document.getElementById(id).classList.remove("on"); }
+
+/* ---- control de duplicados: un mismo indicativo no puede estar dos veces
+        en el parte, ni siquiera en secciones distintas ---- */
+const normInd = t => String(t||"").toUpperCase().replace(/[\s._-]/g,"");
+function duplicado(ind, exceptoId){
+  const n = normInd(ind);
+  if(!n) return null;
+  return st.medios.find(m => m.id!==exceptoId && normInd(m.ind)===n) || null;
+}
+/* aviso de duplicado: mensaje con punto rojo y salto al medio que ya existe */
+function avisoDuplicado(ind, m){
+  toast(ind+" ya está en el parte · "+secOf(m.cat).tit, "err");
+  cerrar("ovAdd"); cerrar("ovNew");
+  irAMedio(m.id);
+}
+
+function pintarCatalogo(){
+  const q = document.getElementById("buscar").value.trim().toLowerCase();
+  const lista = (catalogo[secAbierta]||[]).filter(c=>
+    !q || (c.ind+" "+(c.ubi||"")+" "+(c.ant||"")).toLowerCase().includes(q));
+  const cont = document.getElementById("listaCat");
+  if(!lista.length){
+    cont.innerHTML = `<div class="vacio">No hay medios en el catálogo${q?" con ese filtro":""}.<br>Usa «Medio nuevo» para crearlo.</div>`;
+    return;
+  }
+  cont.innerHTML = lista.map(c=>{
+    const d = duplicado(c.ind);
+    return `
+    <div class="item ${d?'ya':''}" onclick="addDeCatalogo('${esc(c.ind)}')">
+      <div class="i1">${d?'<span class="pto"></span>':''}${esc(c.ind)}</div>
+      <div class="i2">${esc(c.ubi||"")}${c.ant?" · ant. "+esc(c.ant):""}${d?" · ya en el parte ("+esc(secOf(d.cat).tit)+")":""}</div>
+      ${c.base?"":`<span class="x" onclick="event.stopPropagation();borrarCat('${esc(c.ind)}')">🗑</span>`}
+    </div>`;
+  }).join("");
+}
+function addDeCatalogo(ind){
+  const c = (catalogo[secAbierta]||[]).find(x=>x.ind===ind); if(!c) return;
+  if(!añadir(secAbierta, c)) return;
+  toast(ind+" añadido");
+  pintarCatalogo();
+}
+function añadir(cat,c){
+  const d = duplicado(c.ind);
+  if(d){ avisoDuplicado(c.ind, d); return false; }
+  /* el catálogo de fábrica es todo de Salamanca; los medios creados a mano traen su provincia */
+  st.medios.push({id:uid(), cat, ind:c.ind, prov:c.prov || PROV_DEF, ubi:c.ubi||"",
+                  ant:c.ant||"", eam:c.eam||"", telC:"", telL:"", h:{}});
+  guardar(); repintar(cat);
+  const card=document.getElementById("card_"+cat); if(card) card.classList.remove("col");
+  return true;
+}
+function borrarCat(ind){
+  if(!confirm("¿Eliminar "+ind+" del catálogo?")) return;
+  catalogo[secAbierta] = catalogo[secAbierta].filter(x=>!(x.ind===ind && !x.base));
+  guardarCatalogo(); pintarCatalogo();
+}
+function abrirNuevo(){
+  const sel = document.getElementById("n_cat");
+  sel.innerHTML = SECS.map(s=>`<option value="${s.id}" ${s.id===secAbierta?"selected":""}>${s.tit}</option>`).join("");
+  sel.onchange = verEAMNuevo;
+  document.getElementById("n_prov").innerHTML = opcionesProv("");
+  ["n_ind","n_eam"].forEach(i=>document.getElementById(i).value="");
+  verEAMNuevo();
+  document.getElementById("ovNew").classList.add("on");
+}
+/* el EAM solo tiene sentido en los agentes */
+function verEAMNuevo(){
+  const s = secOf(val("n_cat"));
+  document.getElementById("n_eamBox").style.display = (s && s.eam) ? "" : "none";
+}
+function guardarNuevo(){
+  const cat = val("n_cat"), ind = val("n_ind").trim();
+  if(!ind){ alert("El indicativo es obligatorio"); return; }
+  const c = {ind, prov:val("n_prov")};
+  const eam = val("n_eam").trim();
+  if(eam && secOf(cat) && secOf(cat).eam) c.eam = eam;
+  const d = duplicado(ind);
+  if(d){ avisoDuplicado(ind, d); return; }
+  if(!catalogo[cat].some(x=>x.ind===ind)){ catalogo[cat].push(c); guardarCatalogo(); }
+  if(!añadir(cat,c)) return;
+  cerrar("ovNew"); cerrar("ovAdd");
+  toast(ind+" creado y añadido");
+}
+
+/* =========================== RESUMEN =========================== */
+const detalleAbierto = new Set();
+let desgloseAbierto = false;
+
+function verDesglose(){ desgloseAbierto = !desgloseAbierto; resumen(); }
+
+/* al pinchar un tipo de medio se despliega quiénes son */
+function verQuienes(cat){
+  detalleAbierto.has(cat) ? detalleAbierto.delete(cat) : detalleAbierto.add(cat);
+  resumen();
+}
+/* lleva a la fila del medio en su sección y la resalta un momento */
+function irAMedio(id){
+  const m = find(id); if(!m) return;
+  const card = document.getElementById("card_"+m.cat);
+  if(card) card.classList.remove("col");
+  const f = document.getElementById("f_"+id); if(!f) return;
+  f.scrollIntoView({behavior:"smooth", block:"center"});
+  f.classList.add("destacado");
+  setTimeout(()=>f.classList.remove("destacado"), 2000);
+}
+function situacion(m){
+  if(yaEnBase(m))  return {t:"en base",    c:"sB"};
+  if(yaRegresa(m)) return {t:"regresando", c:"sR"};
+  if(m.h.LL) return {t:"en incendio", c:"sLL"};
+  if(m.h.S)  return {t:"en camino",   c:"sS"};
+  if(m.h.A)  return {t:"avisado",     c:"sA"};
+  return {t:"sin movilizar", c:"s0"};
+}
+function listaMedios(ms){
+  if(!ms.length) return "";
+  return `<div class="quienes">` + ms.map(m=>{
+    const s = situacion(m);
+    const tel = m.telC || m.telL || "";
+    const dat = [
+      m.prov,
+      personasDe(m) ? personasDe(m)+" pers." : "",
+      m.h.LL ? "LL "+m.h.LL : (m.h.S ? "S "+m.h.S : (m.h.A ? "A "+m.h.A : "")),
+      m.h.R ? (m.rAuto?"R prev. ":"R ")+m.h.R : "",
+      m.h.B ? (m.bAuto?"B prev. ":"B ")+m.h.B : ""
+    ].filter(Boolean).join(" · ");
+    return `<div class="quien ${s.c}" onclick="event.stopPropagation();irAMedio('${m.id}')" title="Ir a este medio">
+      <b>${esc(m.ind)}</b><span class="est">${s.t}</span>
+      ${tel?`<a class="tel noprint" href="${esc(telHref(tel))}" onclick="event.stopPropagation()" title="Llamar">📞 ${esc(tel)}</a>`:""}
+      ${dat?`<span class="dat">${esc(dat)}</span>`:""}
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+/* en camino: ha salido pero todavía no ha llegado (y no ha regresado ni está en base) */
+const enCamino = m => !!m.h.S && !m.h.LL && !yaRegresa(m) && !yaEnBase(m);
+const enZona1  = m => !!m.h.LL && !yaRegresa(m) && !yaEnBase(m);
+
+function resumen(){
+  const total = st.medios.length;
+  const zona = enZona1;
+  const enZona = st.medios.filter(zona).length;
+  const enCam = st.medios.filter(enCamino).length;
+  const sumaPax = l => l.reduce((a,m)=>a+personasDe(m),0);
+  /* contadores siempre visibles: personas, medios y desglose por tipo */
+  const nDe = cat => st.medios.filter(m=>m.cat===cat).length;
+  const chip = (tit,n,gordo) => `<div class="chip ${gordo?"gordo":""}"><span>${tit}</span><b>${n}</b></div>`;
+  document.getElementById("chips").innerHTML =
+    chip("Personas", sumaPax(st.medios), true) +
+    chip("Medios",   total, true) +
+    chip("En camino", enCam, true) +
+    chip("En incendio", enZona, true) +
+    chip("Técnicos",   nDe("tecnicos")) +
+    chip("Agentes",    nDe("agentes")) +
+    chip("Cuadrillas", nDe("cuadrillas")) +
+    chip("Autobombas", nDe("autobombas")) +
+    chip("Buldózers",  nDe("buldozers")) +
+    chip("Bomberos",   nDe("bomberos")) +
+    chip("Otros medios", nDe("otros"));
+  document.getElementById("estados").innerHTML =
+    total ? "" : `<div class="vacio">Todavía no hay medios en el parte.</div>`;
+
+  /* desglose por separado: técnicos, agentes y el resto de medios */
+  const bloques = SECS.map(s=>({
+    id: s.id,
+    tit: s.tit,
+    ms: st.medios.filter(m=>m.cat===s.id),
+    cuenta: !!(s.pax || s.id==="tecnicos" || s.id==="agentes")   /* aporta personas */
+  }));
+  const filas = bloques.filter(b=>b.ms.length).map(b=>{
+    const ab = detalleAbierto.has(b.id);
+    return `
+    <tr class="fdesglose ${ab?"abierta":""}" onclick="verQuienes('${b.id}')" title="Ver qué medios son">
+        <td><span class="flecha">${ab?"▾":"▸"}</span> ${b.tit}</td>
+        <td>${b.ms.length}</td>
+        <td>${b.ms.filter(enCamino).length}</td>
+        <td>${b.ms.filter(zona).length}</td>
+        <td>${b.cuenta ? sumaPax(b.ms) : "—"}</td>
+        <td>${b.cuenta ? sumaPax(b.ms.filter(zona)) : "—"}</td></tr>
+    <tr class="detalle" ${ab?"":'style="display:none"'}>
+      <td colspan="6">${listaMedios(b.ms)}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("desglose").innerHTML = filas ? `
+    <div class="barraDesglose">
+      <button class="btn sm plegable ${desgloseAbierto?"abierto":""}" onclick="verDesglose()">
+        <span class="flecha">${desgloseAbierto?"▾":"▸"}</span> Detalle por tipo de medio
+      </button>
+      <div class="sp"></div>
+      <button class="btn sm noprint" onclick="copiarResumen()" title="Copiar el resumen como texto para Telegram, WhatsApp…">📋 Copiar texto</button>
+      ${navigator.share?`<button class="btn sm noprint" onclick="enviarResumen()" title="Enviar el texto por Telegram, WhatsApp…">📤 Enviar</button>`:""}
+      <button class="btn sm noprint" onclick="capturarResumen()" title="Guardar o compartir el resumen como imagen JPEG">🖼 JPEG</button>
+    </div>
+    <div class="cuerpoDesglose" ${desgloseAbierto?"":'style="display:none"'}>
+      <table class="tres">
+        <thead><tr><th>Tipo de medio</th><th>Medios</th><th>En camino</th><th>En incendio</th><th>Personas</th><th>Pers. en incendio</th></tr></thead>
+        <tbody>${filas}</tbody>
+        <tfoot><tr><td>TOTAL</td><td>${total}</td><td>${enCam}</td><td>${enZona}</td>
+          <td>${sumaPax(st.medios)}</td><td>${sumaPax(st.medios.filter(zona))}</td></tr></tfoot>
+      </table>
+    </div>` : "";
+  document.getElementById("cardRes").classList.toggle("sinmedios", !filas);
+  const i = st.inc||{};
+  document.getElementById("incResumen").textContent =
+    [i.nombre, i.tm, i.fecha].filter(Boolean).join(" · ") || "sin datos";
+  pintarTiempos();
+}
+
+/* =========================== COMPARTIR EL RESUMEN ===========================
+   El módulo del resumen se puede mandar por Telegram, WhatsApp o correo de dos
+   maneras: como texto (portapapeles o menú de compartir) o como imagen JPEG.  */
+function datosCabecera(){
+  const i = st.inc||{};
+  return [i.tm, i.prov, i.fecha ? i.fecha.split("-").reverse().join("/") : "",
+          i.dir && "Dir.: "+i.dir, i.canal && "Canal "+i.canal].filter(Boolean).join(" · ");
+}
+function textoResumen(){
+  guardar();
+  const i = st.inc||{};
+  const sumaPax = l => l.reduce((a,m)=>a+personasDe(m),0);
+  const L = [];
+  L.push("CONTROL DE MEDIOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO"));
+  /* en el texto no van ni la fecha del incendio ni el canal */
+  const cab = [i.tm, i.prov, i.dir && "Dir.: "+i.dir].filter(Boolean).join(" · ");
+  if(cab) L.push(cab);
+  L.push(stampSituacion());
+  L.push("");
+  L.push("TOTAL: " + st.medios.length + (st.medios.length===1?" medio":" medios") +
+         " · " + sumaPax(st.medios) + " personas");
+  L.push("");
+  SECS.forEach(s=>{
+    const ms = st.medios.filter(m=>m.cat===s.id);
+    if(!ms.length) return;
+    const cuenta = !!(s.pax || s.id==="tecnicos" || s.id==="agentes");
+    L.push(s.tit + ": " + ms.length + (ms.length===1?" medio":" medios") +
+           (cuenta ? " · "+sumaPax(ms)+" pers." : ""));
+  });
+  if(i.obs){ L.push(""); L.push("Observaciones: " + i.obs.replace(/\s+/g," ")); }
+  return L.join("\n");
+}
+function copiarResumen(){
+  const t = textoResumen();
+  const ok = ()=>toast("Resumen copiado: ya puedes pegarlo");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(ok).catch(()=>copiaManual(t));
+  } else copiaManual(t);
+}
+function copiaManual(t){
+  const ta = document.createElement("textarea");
+  ta.value = t; ta.style.cssText = "position:fixed;left:-9999px;top:0";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  let ok=false; try{ ok = document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  ok ? toast("Resumen copiado: ya puedes pegarlo")
+     : toast("No se pudo copiar; usa el botón de enviar","err");
+}
+function enviarResumen(){
+  const t = textoResumen();
+  if(navigator.share){
+    navigator.share({title:"Control de medios", text:t}).catch(()=>{});
+  } else copiarResumen();
+}
+
+/* ---- imagen JPEG del resumen, dibujada a mano en un canvas (sin librerías) ---- */
+function envolver(ctx, txt, ancho){
+  const pal = String(txt||"").split(" "); const out=[]; let ln="";
+  pal.forEach(p=>{ const pr = ln?ln+" "+p:p;
+    if(ctx.measureText(pr).width > ancho && ln){ out.push(ln); ln=p; } else ln=pr; });
+  if(ln) out.push(ln);
+  return out;
+}
+function dibujarResumen(){
+  const i = st.inc||{};
+  const sumaPax = l => l.reduce((a,m)=>a+personasDe(m),0);
+  const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const W = 1000, M = 34, ESC = 2;
+  const bloques = SECS.map(s=>({tit:s.tit, ms:st.medios.filter(m=>m.cat===s.id),
+      cuenta: !!(s.pax || s.id==="tecnicos" || s.id==="agentes")})).filter(b=>b.ms.length);
+
+  const c = document.createElement("canvas");
+  let x = c.getContext("2d");
+  x.font = "15px "+F;
+  const lineasDatos = datosCabecera() ? envolver(x, datosCabecera(), W-2*M) : [];
+  const filasChip = 3, altoChip = 66, altoFila = 34;
+  const H = Math.round(120 + lineasDatos.length*20 + 22 + filasChip*(altoChip+10) + 16
+                       + 38 + (bloques.length+1)*altoFila + 54);
+
+  c.width = W*ESC; c.height = H*ESC;
+  x = c.getContext("2d"); x.scale(ESC,ESC);
+  x.textBaseline = "middle";
+  const TXT="#16212b", GRIS="#5d6f7c", LIN="#ccd6de", CAB="#26313c", ACC="#e2620a";
+
+  x.fillStyle="#fff"; x.fillRect(0,0,W,H);
+  x.fillStyle=ACC;    x.fillRect(0,0,W,7);
+
+  let y = 44;
+  x.fillStyle=TXT; x.font="bold 25px "+F; x.textAlign="left";
+  x.fillText("CONTROL DE MEDIOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO"), M, y);
+  y += 26;
+  x.font="15px "+F; x.fillStyle=GRIS;
+  lineasDatos.forEach(l=>{ x.fillText(l, M, y); y += 20; });
+  x.font="14px "+F; x.fillText(stampSituacion(), M, y); y += 26;
+
+  /* contadores */
+  const chips = [
+    ["Personas", sumaPax(st.medios)], ["Medios", st.medios.length],
+    ["En camino", st.medios.filter(enCamino).length], ["En incendio", st.medios.filter(enZona1).length],
+    ["Técnicos", st.medios.filter(m=>m.cat==="tecnicos").length],
+    ["Agentes", st.medios.filter(m=>m.cat==="agentes").length],
+    ["Cuadrillas", st.medios.filter(m=>m.cat==="cuadrillas").length],
+    ["Autobombas", st.medios.filter(m=>m.cat==="autobombas").length],
+    ["Buldózers", st.medios.filter(m=>m.cat==="buldozers").length],
+    ["Bomberos", st.medios.filter(m=>m.cat==="bomberos").length],
+    ["Otros medios", st.medios.filter(m=>m.cat==="otros").length]
+  ];
+  const porFila = 4, hueco = 10, anchoChip = (W-2*M - (porFila-1)*hueco)/porFila;
+  chips.forEach((ch,k)=>{
+    const cx = M + (k%porFila)*(anchoChip+hueco), cy = y + Math.floor(k/porFila)*(altoChip+hueco);
+    x.fillStyle = k<4 ? "#fff6ee" : "#f5f7f9";
+    x.strokeStyle = k<4 ? ACC : LIN; x.lineWidth = 1;
+    x.beginPath(); x.roundRect ? x.roundRect(cx,cy,anchoChip,altoChip,9) : x.rect(cx,cy,anchoChip,altoChip);
+    x.fill(); x.stroke();
+    x.fillStyle=GRIS; x.font="12px "+F; x.textAlign="center";
+    x.fillText(ch[0].toUpperCase(), cx+anchoChip/2, cy+20);
+    x.fillStyle = k<4 ? ACC : TXT; x.font="bold 25px "+F;
+    x.fillText(String(ch[1]), cx+anchoChip/2, cy+45);
+  });
+  y += filasChip*(altoChip+hueco) + 14;
+
+  /* tabla del detalle por tipo de medio */
+  const cols = [["Tipo de medio",250,"left"],["Medios",110],["En camino",130],
+                ["En incendio",130],["Personas",120],["Pers. en incendio",192]];
+  const celda = (k,fila,txt,neg)=>{
+    let cx = M; for(let q=0;q<k;q++) cx += cols[q][1];
+    const al = cols[k][2]||"center";
+    x.textAlign = al;
+    x.fillText(String(txt), al==="left" ? cx+8 : cx+cols[k][1]/2, fila+altoFila/2);
+  };
+  x.fillStyle=CAB; x.fillRect(M,y,W-2*M,32);
+  x.fillStyle="#fff"; x.font="bold 13px "+F;
+  { let cx=M; cols.forEach(co=>{ x.textAlign=(co[2]||"center");
+      x.fillText(co[0].toUpperCase(), co[2]==="left"?cx+8:cx+co[1]/2, y+16); cx+=co[1]; }); }
+  y += 32;
+  bloques.forEach((b,k)=>{
+    x.fillStyle = k%2 ? "#f5f7f9" : "#fff"; x.fillRect(M,y,W-2*M,altoFila);
+    x.strokeStyle=LIN; x.beginPath(); x.moveTo(M,y+altoFila); x.lineTo(W-M,y+altoFila); x.stroke();
+    x.fillStyle=TXT; x.font="14px "+F;
+    celda(0,y,b.tit);
+    x.font="bold 14px "+F;
+    celda(1,y,b.ms.length);
+    celda(2,y,b.ms.filter(enCamino).length);
+    celda(3,y,b.ms.filter(enZona1).length);
+    celda(4,y,b.cuenta ? sumaPax(b.ms) : "—");
+    celda(5,y,b.cuenta ? sumaPax(b.ms.filter(enZona1)) : "—");
+    y += altoFila;
+  });
+  x.fillStyle="#eef1f4"; x.fillRect(M,y,W-2*M,altoFila);
+  x.strokeStyle=CAB; x.lineWidth=1.5;
+  x.beginPath(); x.moveTo(M,y); x.lineTo(W-M,y); x.stroke();
+  x.fillStyle=TXT; x.font="bold 15px "+F;
+  celda(0,y,"TOTAL");
+  celda(1,y,st.medios.length);
+  celda(2,y,st.medios.filter(enCamino).length);
+  celda(3,y,st.medios.filter(enZona1).length);
+  celda(4,y,sumaPax(st.medios));
+  celda(5,y,sumaPax(st.medios.filter(enZona1)));
+  y += altoFila + 26;
+
+  x.textAlign="left"; x.fillStyle=GRIS; x.font="12px "+F;
+  x.fillText("En camino: ha salido y todavía no ha llegado · En incendio: ya en el incendio y sin regresar", M, y);
+  x.textAlign="right";
+  x.fillText("Emitido: "+selloFechaHora(), W-M, y);
+  return c;
+}
+/* ---- gráfica del control de tiempos en JPEG ----
+   Se redibuja en un canvas (no es una foto del HTML) para que salga siempre
+   legible, en claro y con la leyenda, aunque la pantalla esté en oscuro.   */
+function dibujarTiempos(){
+  const i = st.inc||{};
+  const E = escalaTiempos(), filas = E.filas;
+  const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const W = 1100, M = 34, ESC = 2, LAB = 210, DER = 118, ALT = 40;
+  const c = document.createElement("canvas");
+  let x = c.getContext("2d");
+  x.font = "15px "+F;
+  const lineasDatos = datosCabecera() ? envolver(x, datosCabecera(), W-2*M) : [];
+  const altoChip = 62;
+  const H = Math.round(116 + lineasDatos.length*20 + altoChip + 40 + 24
+                       + Math.max(filas.length,1)*ALT + 74);
+  c.width = W*ESC; c.height = H*ESC;
+  x = c.getContext("2d"); x.scale(ESC,ESC); x.textBaseline = "middle";
+
+  const TXT="#16212b", GRIS="#5d6f7c", LIN="#ccd6de", ACC="#e2620a",
+        VER="#2e9e5b", AMA="#c9a200", ROJ="#cf3b3b", GR2="#aab6bf", HUE="#f5f7f9";
+  x.fillStyle="#fff"; x.fillRect(0,0,W,H);
+  x.fillStyle=ACC;    x.fillRect(0,0,W,7);
+
+  let y = 44;
+  x.fillStyle=TXT; x.font="bold 25px "+F; x.textAlign="left";
+  x.fillText("CONTROL DE TIEMPOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO"), M, y);
+  y += 26;
+  x.font="15px "+F; x.fillStyle=GRIS;
+  lineasDatos.forEach(l=>{ x.fillText(l, M, y); y += 20; });
+  x.font="14px "+F; x.fillText(stampSituacion(), M, y); y += 26;
+
+  /* contadores */
+  const nA = filas.filter(f=>avisoTmp(f)==="avA").length, nR = filas.filter(f=>avisoTmp(f)==="avR").length;
+  const chips = [["Movilizados",filas.length],["Sin salida",E.sinS],
+                 ["Menos de 2 h",nA],["Menos de 1 h",nR],
+                 ["Ya de vuelta",filas.filter(f=>f.fin!==null).length]];
+  const hueco = 10, anchoChip = (W-2*M - (chips.length-1)*hueco)/chips.length;
+  chips.forEach((ch,k)=>{
+    const cx = M + k*(anchoChip+hueco);
+    x.fillStyle = k===0 ? "#fff6ee" : HUE;
+    x.strokeStyle = k===0 ? ACC : LIN; x.lineWidth = 1;
+    x.beginPath(); x.roundRect ? x.roundRect(cx,y,anchoChip,altoChip,9) : x.rect(cx,y,anchoChip,altoChip);
+    x.fill(); x.stroke();
+    x.fillStyle=GRIS; x.font="12px "+F; x.textAlign="center";
+    x.fillText(ch[0].toUpperCase(), cx+anchoChip/2, y+19);
+    x.fillStyle = k===0 ? ACC : (k===3&&ch[1] ? ROJ : (k===2&&ch[1] ? AMA : TXT));
+    x.font="bold 24px "+F;
+    x.fillText(String(ch[1]), cx+anchoChip/2, y+43);
+  });
+  y += altoChip + 22;
+
+  if(!filas.length){
+    x.fillStyle=GRIS; x.font="15px "+F; x.textAlign="center";
+    x.fillText("Ningún medio tiene todavía hora de salida (S).", W/2, y+30);
+    return c;
+  }
+
+  /* escala horaria */
+  const x0 = M+LAB, x1 = W-M-DER, anchoPista = x1-x0;
+  const PX = v => x0 + (Math.min(Math.max(v,E.t0),E.t1) - E.t0) / (E.t1-E.t0) * anchoPista;
+  x.font="12px "+F; x.textAlign="center"; x.fillStyle=GRIS;
+  for(let v=E.t0; v<=E.t1; v+=E.paso) x.fillText(hhmm(E.ahora+v), PX(v), y);
+  y += 16;
+  const yTop = y;
+
+  filas.forEach((f,k)=>{
+    const cy = y + 4, alto = ALT - 12;
+    if(k%2){ x.fillStyle=HUE; x.fillRect(M, y-2, W-2*M, ALT-4); }
+    /* pista + rejilla */
+    x.fillStyle="#eef1f4"; x.strokeStyle=LIN; x.lineWidth=1;
+    x.beginPath(); x.roundRect ? x.roundRect(x0,cy,anchoPista,alto,6) : x.rect(x0,cy,anchoPista,alto);
+    x.fill(); x.stroke();
+    x.save();
+    x.beginPath(); x.rect(x0,cy,anchoPista,alto); x.clip();
+    x.strokeStyle=LIN;
+    for(let v=E.t0; v<=E.t1; v+=E.paso){ x.beginPath(); x.moveTo(PX(v),cy); x.lineTo(PX(v),cy+alto); x.stroke(); }
+    /* tramos */
+    const barra=(a,b,col,rayada)=>{
+      const xa=PX(a), xb=PX(b); if(xb-xa < 0.5) return;
+      if(rayada){
+        x.save(); x.beginPath(); x.rect(xa,cy+3,Math.max(xb-xa,2),alto-6); x.clip();
+        x.strokeStyle=col; x.lineWidth=3; x.globalAlpha=.55;
+        for(let p=xa-alto; p<xb+alto; p+=9){ x.beginPath(); x.moveTo(p,cy+alto); x.lineTo(p+alto,cy); x.stroke(); }
+        x.restore();
+        x.strokeStyle=col; x.lineWidth=1; x.setLineDash([4,3]);
+        x.strokeRect(xa,cy+3,Math.max(xb-xa,2),alto-6); x.setLineDash([]);
+      } else {
+        x.fillStyle=col; x.beginPath();
+        x.roundRect ? x.roundRect(xa,cy+3,Math.max(xb-xa,2),alto-6,4) : x.rect(xa,cy+3,Math.max(xb-xa,2),alto-6);
+        x.fill();
+      }
+    };
+    const hasta = f.fin !== null ? f.fin : 0;
+    const a = avisoTmp(f);
+    if(f.ll !== null){
+      barra(f.ini, Math.min(f.ll,hasta), ACC);
+      barra(f.ll, f.fin!==null ? Math.min(f.fin,f.lim) : 0, VER);
+    } else barra(f.ini, hasta, ACC);
+    if(f.fin !== null && f.fin > f.lim) barra(f.lim, f.fin, GR2);
+    if(f.fin === null && f.lim > 0) barra(0, f.lim, a==="avR"?ROJ:(a==="avA"?AMA:GR2), true);
+    if(f.fin === null && f.lim < 0) barra(f.lim, 0, ROJ);
+    x.restore();
+    /* línea de ahora */
+    x.strokeStyle=ACC; x.lineWidth=2;
+    x.beginPath(); x.moveTo(PX(0),cy-2); x.lineTo(PX(0),cy+alto+2); x.stroke();
+    /* nombre y tiempo */
+    x.textAlign="left"; x.fillStyle=TXT; x.font="bold 15px "+F;
+    x.fillText(f.nom, M, y+ALT/2-7);
+    x.fillStyle=GRIS; x.font="11px "+F;
+    x.fillText(f.pie.toUpperCase(), M, y+ALT/2+9);
+    x.textAlign="right"; x.font="bold 14px "+F;
+    x.fillStyle = f.fin!==null ? VER : (a==="avR"?ROJ:(a==="avA"?AMA:GRIS));
+    x.fillText(f.fin!==null ? "✓ "+DUR(f.fin-f.ini) : (f.queda>=0 ? DUR(f.queda) : "+"+DUR(f.queda)), W-M, y+ALT/2);
+    y += ALT;
+  });
+  x.strokeStyle=LIN; x.lineWidth=1;
+  x.beginPath(); x.moveTo(M,yTop-2); x.lineTo(W-M,yTop-2); x.moveTo(M,y); x.lineTo(W-M,y); x.stroke();
+  y += 26;
+
+  /* leyenda */
+  const ley = [["De camino",ACC,false],["En el incendio",VER,false],["Le queda",GR2,true],
+               ["Pasado del límite",ROJ,false],["Vuelta a base",GR2,false]];
+  let lx = M;
+  x.textAlign="left"; x.font="12px "+F;
+  ley.forEach(([t,col,ray])=>{
+    x.fillStyle=col; x.globalAlpha = ray?.45:1;
+    x.beginPath(); x.roundRect ? x.roundRect(lx,y-5,16,10,3) : x.rect(lx,y-5,16,10); x.fill();
+    x.globalAlpha=1;
+    x.fillStyle=GRIS; x.fillText(t, lx+22, y);
+    lx += 22 + x.measureText(t).width + 18;
+  });
+  x.strokeStyle=ACC; x.lineWidth=2;
+  x.beginPath(); x.moveTo(lx+6,y-6); x.lineTo(lx+6,y+6); x.stroke();
+  x.fillStyle=GRIS; x.fillText("Ahora", lx+14, y);
+  y += 24;
+  x.fillStyle=GRIS; x.font="12px "+F; x.textAlign="left";
+  x.fillText("Jornada de 12 h desde la salida, o hasta la hora de regreso (R) si la tiene", M, y);
+  x.textAlign="right"; x.fillText("Emitido: "+selloFechaHora(), W-M, y);
+  return c;
+}
+function capturarTiempos(){
+  guardar();
+  if(!st.medios.length){ toast("Todavía no hay medios en el parte","err"); return; }
+  let c;
+  try{ c = dibujarTiempos(); }
+  catch(e){ toast("No se pudo generar la imagen","err"); return; }
+  compartirJPEG(c, nombreArchivo("jpg").replace("Medios_","Tiempos_"));
+}
+function capturarResumen(){
+  guardar();
+  if(!st.medios.length){ toast("Todavía no hay medios en el parte","err"); return; }
+  let c;
+  try{ c = dibujarResumen(); }
+  catch(e){ toast("No se pudo generar la imagen","err"); return; }
+  compartirJPEG(c, nombreArchivo("jpg"));
+}
+/* guarda o comparte el canvas como JPEG */
+function compartirJPEG(c, nom){
+  const listo = b=>{
+    if(!b){ toast("No se pudo generar la imagen","err"); return; }
+    const f = new File([b], nom, {type:"image/jpeg"});
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[f]})){
+      navigator.share({files:[f], title:"Control de medios"}).catch(()=>{});
+      return;
+    }
+    const u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href=u; a.download=nom; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(u); a.remove(); }, 600);
+    toast("Imagen JPEG guardada");
+  };
+  c.toBlob(listo, "image/jpeg", 0.92);
+}
+
+/* =========================== IMPORT / EXPORT =========================== */
+function nombreArchivo(ext){
+  const i = st.inc||{};
+  const n = (i.nombre||"parte").replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]/g,"").replace(/\s+/g,"_");
+  const d = new Date();
+  const f = d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")
+          + "_" + String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+  return `Medios_${n}_${f}.${ext}`;
+}
+function descargar(txt,nom,tipo){
+  const b = new Blob([txt],{type:tipo+";charset=utf-8"});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[new File([b],nom,{type:tipo})]})){
+    navigator.share({files:[new File([b],nom,{type:tipo})], title:nom}).catch(()=>{});
+    return;
+  }
+  const u = URL.createObjectURL(b), a=document.createElement("a");
+  a.href=u; a.download=nom; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(u); a.remove();},500);
+}
+function exportarJSON(datos){ descargar(JSON.stringify(datos||st,null,1), nombreArchivo("json"), "application/json"); toast("Copia descargada"); }
+
+/* =========================== PARTES GUARDADOS EN EL NAVEGADOR ===========================
+   Cada parte se archiva en este dispositivo (localStorage). No se borra nada: al cargar
+   otro parte o al resetear, lo que hay en pantalla se archiva antes automáticamente.     */
+function partesGuardados(){
+  try{ const a = JSON.parse(LS.get(K_PARTES)||"[]"); return Array.isArray(a)?a:[]; }
+  catch(e){ return []; }
+}
+function escribirPartes(a){
+  try{ LS.set(K_PARTES, JSON.stringify(a)); return true; }
+  catch(e){ toast("No hay sitio para guardar más partes en este navegador","err"); return false; }
+}
+const tituloParte = p => (p.inc&&p.inc.nombre&&p.inc.nombre.trim()) || "Parte sin denominar";
+function selloCompleto(d){
+  const p = n => String(n).padStart(2,"0");
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+/* tiene contenido, así que merece archivarse */
+const tieneContenido = p => !!(p && (p.medios.length || (p.inc && Object.values(p.inc).some(v=>String(v||"").trim()))));
+
+/* guarda el parte de pantalla en el archivo del navegador (actualiza el suyo si ya existía) */
+function archivar(silencioso){
+  guardar();
+  if(!tieneContenido(st)){ if(!silencioso) toast("El parte está vacío: no hay nada que guardar","err"); return false; }
+  const lista = partesGuardados();
+  if(!st.pid) st.pid = uid();
+  const reg = {
+    pid: st.pid, tit: tituloParte(st), tm: (st.inc||{}).tm||"",
+    fecha: (st.inc||{}).fecha||"", medios: st.medios.length,
+    pax: st.medios.reduce((a,m)=>a+personasDe(m),0),
+    ts: Date.now(), datos: JSON.parse(JSON.stringify(st))
+  };
+  const i = lista.findIndex(x=>x.pid===st.pid);
+  if(i>=0){ reg.creado = lista[i].creado || lista[i].ts; lista[i] = reg; }
+  else { reg.creado = reg.ts; lista.push(reg); }
+  if(!escribirPartes(lista)) return false;
+  LS.set(K_ST, JSON.stringify(st));
+  contadorPartes();
+  return true;
+}
+function guardarEnNavegador(){
+  if(!archivar()) return;
+  toast("Parte guardado en el navegador");
+  if(document.getElementById("ovPar").classList.contains("on")) pintarPartes();
+}
+function contadorPartes(){
+  const n = partesGuardados().length;
+  const e = document.getElementById("npar");
+  if(e) e.textContent = n ? "("+n+")" : "";
+}
+function abrirPartes(){
+  document.getElementById("busPar").value = "";
+  pintarPartes();
+  document.getElementById("ovPar").classList.add("on");
+}
+function pintarPartes(){
+  const q = document.getElementById("busPar").value.trim().toLowerCase();
+  const lista = partesGuardados()
+    .filter(p=>!q || (p.tit+" "+(p.tm||"")+" "+(p.fecha||"")+" "+selloCompleto(new Date(p.ts))).toLowerCase().includes(q))
+    .sort((a,b)=>b.ts-a.ts);
+  const cont = document.getElementById("listaPar");
+  if(!lista.length){
+    cont.innerHTML = `<div class="vacio">${q?"Ningún parte coincide con la búsqueda."
+      :"Todavía no hay partes guardados en este navegador."}</div>`;
+    return;
+  }
+  cont.innerHTML = lista.map(p=>{
+    const act = p.pid===st.pid;
+    const dat = [
+      p.tm, p.fecha ? p.fecha.split("-").reverse().join("/") : "",
+      p.medios+(p.medios===1?" medio":" medios"),
+      p.pax ? p.pax+(p.pax===1?" persona":" personas") : ""
+    ].filter(Boolean).join(" · ");
+    return `<div class="item par" onclick="abrirParteGuardado('${p.pid}')">
+      <div style="flex:1;min-width:0">
+        <div class="i1">${esc(p.tit)}${act?' <span class="etq">en pantalla</span>':''}</div>
+        <div class="i2">${esc(dat)}</div>
+        <div class="i3">Guardado ${esc(selloCompleto(new Date(p.ts)))}</div>
+      </div>
+      <button class="btn sm" onclick="event.stopPropagation();descargarParte('${p.pid}')" title="Descargar una copia en archivo">⬇</button>
+      <button class="btn sm dan" onclick="event.stopPropagation();borrarParte('${p.pid}')" title="Eliminar este parte del navegador">🗑</button>
+      <button class="btn sm pri" onclick="event.stopPropagation();abrirParteGuardado('${p.pid}')">Cargar</button>
+    </div>`;
+  }).join("");
+}
+function descargarParte(pid){
+  const p = partesGuardados().find(x=>x.pid===pid); if(!p) return;
+  exportarJSON(p.datos);
+}
+/* eliminar un parte del archivo del navegador, con doble confirmación */
+function borrarParte(pid){
+  const lista = partesGuardados();
+  const i = lista.findIndex(x=>x.pid===pid); if(i<0) return;
+  const p = lista[i];
+  const enPantalla = p.pid===st.pid;
+  const det = [p.tm, p.fecha ? p.fecha.split("-").reverse().join("/") : "",
+               p.medios+(p.medios===1?" medio":" medios")].filter(Boolean).join(" · ");
+  if(!confirm("¿ELIMINAR el parte «"+p.tit+"»?\n"+(det?det+"\n":"")+
+    "\nSe borrará de este navegador y no se podrá recuperar."+
+    (enPantalla?"\n\nOJO: es el parte que tienes en pantalla.":""))) return;
+  if(!confirm("Confirma otra vez: se elimina «"+p.tit+"» definitivamente.\n\n¿Seguro?")) return;
+  lista.splice(i,1);
+  if(!escribirPartes(lista)) return;
+  if(enPantalla){ delete st.pid; guardar(); }   /* la pantalla se conserva, pero ya no apunta al borrado */
+  contadorPartes();
+  pintarPartes();
+  toast("Parte eliminado: "+p.tit);
+}
+function abrirParteGuardado(pid){
+  const p = partesGuardados().find(x=>x.pid===pid); if(!p) return;
+  if(p.pid===st.pid){ cerrar("ovPar"); toast("Ese parte ya es el que tienes en pantalla"); return; }
+  if(!confirm("¿Cargar «"+p.tit+"»?\n\nEl parte que tienes en pantalla se guardará antes en el navegador.")) return;
+  archivar(true);                      /* nada se pierde: el actual queda archivado */
+  st = conProv(JSON.parse(JSON.stringify(p.datos)));
+  st.pid = p.pid;
+  LS.set(K_ST, JSON.stringify(st));
+  cargarFormInc(); pintarSecciones(); resumen(); contadorPartes();
+  cerrar("ovPar");
+  toast("Parte cargado: "+p.tit);
+}
+
+/* =========================== BUSCADOR DE TELÉFONOS =========================== */
+let telCat = "";   /* "" = todas las categorías */
+function abrirTelefonos(){
+  document.getElementById("busTel").value = "";
+  telCat = "";
+  pintarTelefonos();
+  document.getElementById("ovTel").classList.add("on");
+  setTimeout(()=>document.getElementById("busTel").focus(), 50);
+}
+function filtrarTel(cat){ telCat = (telCat===cat) ? "" : cat; pintarTelefonos(); }
+const soloDig = t => String(t||"").replace(/\D/g,"");
+function pintarTelefonos(){
+  const q  = document.getElementById("busTel").value.trim().toLowerCase();
+  const qd = soloDig(q);
+  const conTel = m => !!(m.telC || m.telL);
+  const coincide = m => {
+    if(!q) return true;
+    if(qd && (soloDig(m.telC).includes(qd) || soloDig(m.telL).includes(qd))) return true;
+    return (m.ind+" "+(m.prov||"")+" "+(m.ubi||"")+" "+(m.ant||"")+" "+(m.eam||"")+" "+secOf(m.cat).tit).toLowerCase().includes(q);
+  };
+  /* filtros por tipo de medio, con el número de teléfonos de cada uno */
+  const base = st.medios.filter(m=>conTel(m) && coincide(m));
+  document.getElementById("filtroTel").innerHTML =
+    `<button class="btn sm ${telCat?"":"pri"}" onclick="filtrarTel('')">Todos (${base.length})</button>` +
+    SECS.map(s=>{
+      const n = base.filter(m=>m.cat===s.id).length;
+      return `<button class="btn sm ${telCat===s.id?"pri":""} ${n?"":"vac"}" onclick="filtrarTel('${s.id}')">${s.tit} (${n})</button>`;
+    }).join("");
+
+  const lista = base.filter(m=>!telCat || m.cat===telCat);
+  const cont = document.getElementById("listaTel");
+  if(!lista.length){
+    const hay = st.medios.some(conTel);
+    cont.innerHTML = `<div class="vacio">${hay ? "Ningún teléfono coincide con "+(telCat?"ese tipo de medio y la búsqueda.":"la búsqueda.")
+      : "Todavía no hay teléfonos apuntados en los medios del parte."}</div>`;
+    return;
+  }
+  cont.innerHTML = lista.map(m=>{
+    const tels = [m.telC, m.telL].filter(Boolean)
+      .map(t=>`<a class="btn sm" href="${esc(telHref(t))}" onclick="event.stopPropagation();toast('Llamando a ${esc(String(t).replace(/['\\]/g,""))}')">📞 ${esc(t)}</a>`).join(" ");
+    return `<div class="item" onclick="cerrar('ovTel');irAMedio('${m.id}')">
+      <div class="i1">${esc(m.ind)}</div>
+      <div class="i2">${esc(secOf(m.cat).tit)}${m.prov?" · "+esc(m.prov):""}</div>
+      <div class="tels">${tels}</div>
+    </div>`;
+  }).join("");
+}
+/* =========================== PDF / IMPRESIÓN =========================== */
+function selloFechaHora(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,"0");
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+"  "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function prepararPDF(){
+  guardar();
+  const i = st.inc||{};
+  document.getElementById("pdfTitulo").textContent =
+    "CONTROL DE MEDIOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO");
+  document.getElementById("pdfDatos").textContent = [
+    i.tm && "T.M.: "+i.tm,
+    i.prov && "Provincia/Comarca: "+i.prov,
+    i.fecha && "Fecha: "+i.fecha.split("-").reverse().join("/"),
+    i.dir && "Dirección de extinción: "+i.dir,
+    i.canal && "Canal: "+i.canal
+  ].filter(Boolean).join("   ·   ");
+  // fecha y hora del dispositivo, siempre abajo a la derecha
+  document.getElementById("pdfPieDer").textContent = "Emitido: " + selloFechaHora();
+  const nAg = st.medios.filter(m=>m.cat==="agentes").length;
+  const pax = st.medios.reduce((a,m)=>a+personasDe(m),0);
+  document.getElementById("pdfPieIzq").textContent =
+    (i.nombre || "Parte de medios") + " · " + st.medios.length + (st.medios.length===1?" medio":" medios") +
+    (nAg?" · "+nAg+(nAg===1?" agente":" agentes"):"") + (pax?" · "+pax+(pax===1?" persona":" personas"):"");
+}
+/* ---- Exportación a PDF, igual que en croquis-incendios-movil: se genera el
+       archivo con jsPDF + autoTable y se descarga directamente, sin pasar por
+       el diálogo de impresión del navegador. ---- */
+function stampSituacion(){
+  const d = new Date(), p = n=>String(n).padStart(2,"0");
+  const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  return "Situación del incendio el día "+d.getDate()+" de "+meses[d.getMonth()]+" de "+d.getFullYear()+
+         ", "+p(d.getHours())+":"+p(d.getMinutes())+" h";
+}
+const horaPDF  = (h,prev) => h ? (h + (prev?" *":"")) : "";
+
+function abrirPDF(){ guardar(); document.getElementById("ovPdf").classList.add("on"); }
+
+/* modo "completo": el parte entero · modo "tel": solo indicativo y teléfono */
+function crearPDF(modo){
+  modo = modo || "completo";
+  guardar();
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    toast("No se pudo cargar la librería PDF (revisa la conexión): se usa la impresión del navegador","err");
+    prepararPDF(); setTimeout(()=>window.print(), 400); return;
+  }
+  if(modo === "tel"){ crearPDFTelefonos(); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12;
+  const i = st.inc||{};
+  const cab = {fillColor:[38,49,60], textColor:255};
+  let y = 15;
+
+  doc.setFontSize(15); doc.setFont(undefined,"bold");
+  doc.text("CONTROL DE MEDIOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO"), M, y); y += 6;
+  doc.setFontSize(9.5); doc.setFont(undefined,"normal"); doc.setTextColor(90);
+  doc.text(stampSituacion(), M, y); y += 5;
+  const datos = [
+    i.tm && "T.M.: "+i.tm,
+    i.prov && "Provincia/Comarca: "+i.prov,
+    i.fecha && "Fecha: "+i.fecha.split("-").reverse().join("/"),
+    i.dir && "Dirección de extinción: "+i.dir,
+    i.coord && "Coord./Paraje: "+i.coord,
+    i.canal && "Canal: "+i.canal
+  ].filter(Boolean).join("   ·   ");
+  if(datos){ doc.splitTextToSize(datos, W-2*M).forEach(l=>{ doc.text(l, M, y); y += 4.4; }); }
+  doc.setTextColor(0); y += 3;
+
+  /* contadores del resumen operativo */
+  const nDe = c => st.medios.filter(m=>m.cat===c).length;
+  const pax = st.medios.reduce((a,m)=>a+personasDe(m),0);
+  doc.autoTable({
+    startY:y, margin:{left:M, right:M},
+    head:[["Personas","Medios","En camino","En incendio","Técnicos","Agentes","Cuadrillas","Autobombas","Buldózers","Bomberos","Otros"]],
+    body:[[pax, st.medios.length, st.medios.filter(enCamino).length, st.medios.filter(enZona1).length,
+           nDe("tecnicos"), nDe("agentes"), nDe("cuadrillas"),
+           nDe("autobombas"), nDe("buldozers"), nDe("bomberos"), nDe("otros")]],
+    styles:{fontSize:10, halign:"center", cellPadding:2}, headStyles:cab,
+    bodyStyles:{fontStyle:"bold"}
+  });
+  y = doc.lastAutoTable.finalY + 7;
+
+  /* una tabla por sección con medios */
+  SECS.forEach(s=>{
+    const ms = st.medios.filter(m=>m.cat===s.id);
+    if(!ms.length) return;
+    if(y > H-45){ doc.addPage(); y = 16; }
+    doc.setFontSize(11); doc.setFont(undefined,"bold");
+    doc.text(s.tit.toUpperCase()+"  ("+ms.length+")", M, y);
+    doc.setFont(undefined,"normal");
+    doc.autoTable({
+      startY:y+2, margin:{left:M, right:M},
+      head:[["Indicativo","Teléfono","Pers.","A","S","LL","R","B"]],
+      body: ms.map(m=>[
+        m.ind + (m.ant ? "  (ant. "+m.ant+")" : ""),
+        [m.telC, m.telL].filter(Boolean).join(" / "),
+        personasDe(m) || "",
+        m.h.A||"", m.h.S||"", m.h.LL||"",
+        horaPDF(m.h.R, m.rAuto), horaPDF(m.h.B, m.bAuto)
+      ]),
+      styles:{fontSize:9, halign:"center", cellPadding:1.8, overflow:"linebreak"},
+      headStyles:cab,
+      columnStyles:{0:{halign:"left", fontStyle:"bold", cellWidth:52},
+                    1:{halign:"left", cellWidth:38},
+                    2:{cellWidth:14}}
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  });
+
+  if(!st.medios.length){ doc.setFontSize(10); doc.text("Todavía no hay medios en el parte.", M, y); y += 6; }
+
+  if(i.obs){
+    if(y > H-30){ doc.addPage(); y = 16; }
+    doc.setFontSize(11); doc.setFont(undefined,"bold"); doc.text("OBSERVACIONES", M, y); y += 5;
+    doc.setFontSize(10); doc.setFont(undefined,"normal");
+    doc.splitTextToSize(i.obs, W-2*M).forEach(l=>{
+      if(y > H-14){ doc.addPage(); y = 16; }
+      doc.text(l, M, y); y += 4.8;
+    });
+  }
+
+  /* pie repetido: leyenda, sello y numeración de páginas */
+  const pieTxt = (i.nombre || "Parte de medios") + " · " + st.medios.length +
+    (st.medios.length===1?" medio":" medios") + (pax?" · "+pax+(pax===1?" persona":" personas"):"") +
+    "   ·   A: aviso · S: salida · LL: llegada · R: regreso · B: base (* = hora prevista)";
+  const n = doc.internal.getNumberOfPages();
+  for(let p=1; p<=n; p++){
+    doc.setPage(p);
+    doc.setFontSize(7.5); doc.setTextColor(110); doc.setFont(undefined,"normal");
+    doc.text(pieTxt, M, H-6);
+    doc.text("Emitido: "+selloFechaHora()+"   ·   Página "+p+" de "+n, W-M, H-6, {align:"right"});
+  }
+  doc.save(nombreArchivo("pdf"));
+  toast("PDF exportado");
+}
+
+/* PDF de contactos: solo el indicativo o código de cada medio y su teléfono */
+function crearPDFTelefonos(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:"portrait", unit:"mm", format:"a4"});
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
+  const i = st.inc||{};
+  const cab = {fillColor:[38,49,60], textColor:255};
+  let y = 16;
+
+  doc.setFontSize(15); doc.setFont(undefined,"bold");
+  doc.text("TELÉFONOS · " + (i.nombre ? i.nombre.toUpperCase() : "SALIDA A INCENDIO"), M, y); y += 6;
+  doc.setFontSize(9.5); doc.setFont(undefined,"normal"); doc.setTextColor(90);
+  doc.text(stampSituacion(), M, y); y += 5;
+  const dat = datosCabecera();
+  if(dat){ doc.splitTextToSize(dat, W-2*M).forEach(l=>{ doc.text(l, M, y); y += 4.4; }); }
+  doc.setTextColor(0); y += 3;
+
+  let n = 0;
+  SECS.forEach(s=>{
+    const ms = st.medios.filter(m=>m.cat===s.id);
+    if(!ms.length) return;
+    n += ms.length;
+    if(y > H-40){ doc.addPage(); y = 16; }
+    doc.setFontSize(11); doc.setFont(undefined,"bold");
+    doc.text(s.tit.toUpperCase()+"  ("+ms.length+")", M, y);
+    doc.setFont(undefined,"normal");
+    doc.autoTable({
+      startY:y+2, margin:{left:M, right:M},
+      head:[["Indicativo / código","Teléfono"]],
+      body: ms.map(m=>[
+        m.ind + (m.ant ? "   (ant. "+m.ant+")" : ""),
+        [m.telC, m.telL].filter(Boolean).join("   /   ") || "sin teléfono"
+      ]),
+      styles:{fontSize:10, cellPadding:2.4, overflow:"linebreak"},
+      headStyles:cab,
+      columnStyles:{0:{cellWidth:80, fontStyle:"bold"}, 1:{cellWidth:70}}
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  });
+  if(!n){ doc.setFontSize(10); doc.text("Todavía no hay medios en el parte.", M, y); }
+
+  const pgs = doc.internal.getNumberOfPages();
+  for(let p=1; p<=pgs; p++){
+    doc.setPage(p);
+    doc.setFontSize(7.5); doc.setTextColor(110); doc.setFont(undefined,"normal");
+    doc.text((i.nombre || "Parte de medios") + " · listado de teléfonos · " + n +
+             (n===1?" medio":" medios"), M, H-8);
+    doc.text("Emitido: "+selloFechaHora()+"   ·   Página "+p+" de "+pgs, W-M, H-8, {align:"right"});
+  }
+  doc.save(nombreArchivo("pdf").replace(/^Medios_/,"Telefonos_"));
+  toast("PDF de teléfonos exportado");
+}
+/* si se imprime con Cmd+P, el pie se sella igualmente */
+window.addEventListener("beforeprint", prepararPDF);
+if(window.matchMedia){
+  const mq = matchMedia("print");
+  (mq.addEventListener ? mq.addEventListener("change", e=>{ if(e.matches) prepararPDF(); })
+                       : mq.addListener(e=>{ if(e.matches) prepararPDF(); }));
+}
+
+/* borrado total del parte, con doble confirmación para que no pase por accidente */
+function resetearFormulario(){
+  if(!confirm("¿RESETEAR el formulario?\n\nSe vaciarán los datos del incendio y TODOS los medios de la pantalla.\nAntes se guardará una copia en el navegador (📂 Cargar).")) return;
+  if(!confirm("Confirma otra vez: la pantalla se queda en blanco.\n\n¿Seguro que quieres empezar un parte nuevo?")) return;
+  archivar(true);            /* el parte que había no se pierde: queda archivado */
+  st = parteVacio();
+  LS.del(K_ST);
+  cargarFormInc(); pintarSecciones(); resumen(); contadorPartes();
+  toast("Formulario reseteado · el anterior queda en 📂 Cargar");
+}
+
+/* =========================== ARRANQUE =========================== */
+function cargarFormInc(){
+  const i = st.inc||{};
+  const map = {i_nombre:"nombre",i_tm:"tm",i_prov:"prov",i_fecha:"fecha",
+               i_dir:"dir",i_coord:"coord",i_canal:"canal",i_obs:"obs"};
+  for(const k in map){ const el=document.getElementById(k); if(el) el.value = i[map[k]]||""; }
+  if(!document.getElementById("i_fecha").value){
+    const d=new Date();
+    document.getElementById("i_fecha").value = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+}
+/* ---------- TEMA CLARO / OSCURO ---------- */
+function aplicarTema(t){
+  document.documentElement.setAttribute("data-tema", t);
+  const b = document.getElementById("btnTema");
+  if(b) b.innerHTML = (t==="claro") ? "☀️ Claro" : "🌙 Oscuro";
+  LS.set(K_TEMA, t);
+}
+function cambiarTema(){
+  aplicarTema(document.documentElement.getAttribute("data-tema")==="claro" ? "oscuro" : "claro");
+}
+
+let tt;
+/* tipo "err": aviso en rojo con un punto rojo delante (medios duplicados) */
+function toast(t,tipo){
+  const e=document.getElementById("toast");
+  e.innerHTML = (tipo==="err"?'<span class="pto"></span>':'') + esc(t);
+  e.classList.toggle("err", tipo==="err");
+  e.classList.add("on");
+  clearTimeout(tt);
+  tt=setTimeout(()=>e.classList.remove("on"), tipo==="err"?3600:1800);
+}
+
+document.addEventListener("input", e=>{ if(e.target.id && e.target.id.startsWith("i_")) guardar(); });
+document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{ if(e.target===o) o.classList.remove("on"); }));
+
+function tic(){
+  document.getElementById("reloj").textContent = horaActual();
+  // refresca solo los cronómetros, sin repintar (no roba el foco al editar)
+  st.medios.forEach(m=>{
+    const e = document.getElementById("cr_"+m.id); if(!e) return;
+    const c = crono(m);
+    e.textContent = c.t;
+    e.classList.toggle("fin", c.fin);
+    e.classList.toggle("avA", c.av==="avA");
+    e.classList.toggle("avR", c.av==="avR");
+  });
+  pintarTiempos();          /* la línea de tiempo avanza con el reloj */
+}
+/* ---------- ICONO DEL ACCESO DIRECTO (Android / iOS) ----------
+   Se dibuja un PNG al vuelo y se enlaza como icono, para que «Añadir a la
+   pantalla de inicio» use este icono y no una miniatura de la página.       */
+function iconoPNG(px){
+  const c = document.createElement("canvas"); c.width=c.height=px;
+  const x = c.getContext("2d"), r = px*0.22;
+  x.fillStyle = "#ff7a18";
+  x.beginPath();
+  if(x.roundRect) x.roundRect(0,0,px,px,r); else x.rect(0,0,px,px);
+  x.fill();
+  x.font = Math.round(px*0.56)+"px -apple-system,'Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  x.textAlign="center"; x.textBaseline="middle";
+  x.fillText("🔥", px/2, px*0.55);
+  return c.toDataURL("image/png");
+}
+function ponerIconos(){
+  try{
+    const i192 = iconoPNG(192), i512 = iconoPNG(512);
+    [["apple-touch-icon","180x180",i192],["icon","192x192",i192],["icon","512x512",i512]]
+      .forEach(([rel,sz,href])=>{
+        const l=document.createElement("link");
+        l.rel=rel; l.sizes=sz; l.type="image/png"; l.href=href;
+        document.head.appendChild(l);
+      });
+    /* manifiesto para que Android lo instale con nombre e icono propios */
+    const man = {name:"Control de Medios · Incendio", short_name:"Medios Incendio",
+      display:"standalone", background_color:"#0f1418", theme_color:"#ff7a18",
+      start_url:location.href,
+      icons:[{src:i192,sizes:"192x192",type:"image/png",purpose:"any"},
+             {src:i512,sizes:"512x512",type:"image/png",purpose:"any"}]};
+    const l=document.createElement("link");
+    l.rel="manifest";
+    l.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+    document.head.appendChild(l);
+  }catch(e){}
+}
+ponerIconos();
+
+aplicarTema(LS.get(K_TEMA) ||
+  (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro"));
+cargarFormInc();
+pintarSecciones();
+resumen();
+contadorPartes();
+tic();
+/* copia de seguridad automática al cerrar o dejar la pestaña, para no perder nada */
+addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden" && st.pid) archivar(true); });
+addEventListener("pagehide", ()=>{ if(st.pid) archivar(true); });
+/* si un parte guardado antes traía indicativos repetidos, se avisa al abrirlo */
+(function(){
+  const vistos = new Set(), rep = [];
+  st.medios.forEach(m=>{ const n=normInd(m.ind); if(!n) return;
+    if(vistos.has(n)) rep.push(m.ind); else vistos.add(n); });
+  if(rep.length) setTimeout(()=>toast("Medios duplicados en el parte: "+rep.join(", "), "err"), 600);
+})();
+setInterval(tic, 15000);   /* los cronómetros se refrescan solos */
+</script>
+</body>
+</html>
